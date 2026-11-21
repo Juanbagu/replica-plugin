@@ -1,0 +1,10 @@
+{
+  "extraKnownMarketplaces": {
+    "replica-marketplace": {
+      "source": { "source": "github", "repo": "Juanbagu/replica-plugin" }
+    }
+  },
+  "enabledPlugins": {
+    "replica@replica-marketplace": true
+  }
+}
