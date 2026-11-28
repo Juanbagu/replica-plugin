@@ -165,7 +165,7 @@ Entorno de prueba: `demo.traccar.org` (Traccar v6.17.0). Cuenta de prueba creada
 - [ ] Umbral de "parada" en históricos (p. ej. > 2 min cuenta como parada; semáforos no) — configurable en reportes trips/stops.
 
 ## 13. App piloto (MVP) y conclusiones de la competencia
-- **APK vía CI (GitHub Actions)**: no se compila en el entorno Claude (sin SDK Android/Flutter + red limitada). El APK se genera en Actions y se descarga como artefacto `geofleet-apk`. Código Flutter en `app/`.
+- **APK vía CI (GitHub Actions)**: no se compila en el entorno Claude (sin SDK Android/Flutter + red limitada). El APK se genera en Actions. Código Flutter en `app/`. ✅ **APK v0.1 compilado y publicado** como Release **`pilot-latest`**: https://github.com/Juanbagu/replica-plugin/releases/tag/pilot-latest (descarga directa: `app-release.apk`, 21 MB). Se regenera solo en cada push a `app/**`.
 - **MVP v0.1**: login Traccar + **mapa en vivo** (OpenStreetMap de momento; Google Maps necesita API key → se añade después) + lista de equipos + **detalle** (velocidad km/h, GPS/GSM, batería, última señal). No pinta 0,0; estado online/offline/sin-GPS claro; **sesión con token seguro**.
 - **Conclusiones TrackSolid Pro / Winnes** (quejas parecidas; **Winnes = misma app blanca `com.fw.gps.*`**; **TrackSolid Pro = plataforma de fábrica del AT4**):
   - Alertas poco fiables / falsas geocercas / solo con app abierta → **push server-side** fiable + geocercas bien calculadas + "probar notificación".
