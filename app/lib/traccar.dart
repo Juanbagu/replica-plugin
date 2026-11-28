@@ -29,6 +29,21 @@ class Traccar {
     return list.map((e) => Device.fromJson(e as Map<String, dynamic>)).toList();
   }
 
+  /// Recorrido (ruta) de un dispositivo entre dos fechas ISO8601 (UTC).
+  Future<List<Pos>> routeFor(int id, String fromIso, String toIso) async {
+    final uri = Uri.parse('$base/api/reports/route').replace(queryParameters: {
+      'deviceId': '$id',
+      'from': fromIso,
+      'to': toIso,
+    });
+    final r = await http.get(uri, headers: {..._h, 'Accept': 'application/json'});
+    if (r.statusCode != 200) {
+      throw Exception('Error al leer el recorrido (${r.statusCode})');
+    }
+    final list = jsonDecode(r.body) as List;
+    return list.map((e) => Pos.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
   /// Última posición de cada dispositivo (una llamada por id, robusto).
   Future<Map<int, Pos>> positionsFor(List<int> ids) async {
     final out = <int, Pos>{};

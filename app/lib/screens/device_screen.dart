@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../traccar.dart';
 import '../models.dart';
+import 'history_screen.dart';
 
 class DeviceScreen extends StatefulWidget {
   final Traccar api;
@@ -72,6 +73,18 @@ class _DeviceScreenState extends State<DeviceScreen> {
               padding: EdgeInsets.only(top: 12),
               child: Text('Cargando posición…'),
             ),
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: FilledButton.icon(
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => HistoryScreen(
+                          api: widget.api, device: widget.device))),
+              icon: const Icon(Icons.route),
+              label: const Text('Historial de recorrido'),
+            ),
+          ),
           if (_err != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
