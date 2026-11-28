@@ -149,3 +149,6 @@ Entorno de prueba: `demo.traccar.org` (Traccar v6.17.0). Cuenta de prueba creada
 - [ ] Permisos finos por usuario (no todos pueden cortar motor); auditoría de comandos/accesos.
 - [ ] Activar geocoder (direcciones), batería en % + estado de carga, encendido on/off en la ficha.
 - [ ] Panel admin: tablero de salud (offline / sin GPS / batería baja) y alta masiva por IMEI/CSV.
+- [ ] Afinar frecuencia de reporte: en movimiento llega cada ~15-25 s y parado cada ~2-3,5 min; configurable por dispositivo (~10 s en vehículo enchufado, 20-30 s en batería).
+- [ ] Trazado de ruta: **map-matching** ("ajustar a carretera") e interpolación para un recorrido limpio que no corte curvas a velocidad.
+- [ ] Umbral de "parada" en históricos (p. ej. > 2 min cuenta como parada; semáforos no) — configurable en reportes trips/stops.
