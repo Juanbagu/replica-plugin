@@ -1,0 +1,125 @@
+# Proyecto: App de rastreo GPS con cuentas y subcuentas
+
+> Documento vivo del proyecto. Resume decisiones, alcance y pendientes para no
+> tener que releer toda la conversación. Última actualización: 2026-11-28.
+> Nombre del producto: **pendiente** (placeholder actual: "GeoFleet").
+
+---
+
+## 1. Visión
+App de rastreo GPS para gestionar dispositivos propios y de clientes, con
+**cuentas y subcuentas** (cada persona con su usuario/contraseña y solo lo que
+el administrador le asigne). Producto comercial pensado para **vender a muchos
+clientes** (modelo SaaS multi-cliente), empezando por un **piloto**.
+
+App de referencia: **Ruhavik** (de Gurtam / GPS-Trace). Queremos **estructura y
+colores muy parecidos a Ruhavik** (verde sobre mapa), pero mejor hecho y con lo
+que Ruhavik no tiene: subcuentas y panel de superusuario.
+
+## 2. Preferencias del usuario (Juan) — IMPORTANTES
+- Responder **siempre en español**.
+- **No compartir ningún dato suyo** con terceros sin consultar antes.
+- **Verificar la seguridad de lo que se instala al menos dos veces.**
+- (Los datos personales de Juan no se guardan en el repositorio por privacidad.)
+
+## 3. Decisiones tomadas
+| Tema | Decisión |
+|---|---|
+| Base del servidor | **Partir de plataforma probada → Traccar** (open source, Apache 2.0) |
+| Plataformas | **Android (APK) primero** + **web** (enlace para abrir desde el móvil) |
+| Framework app | **Flutter** (un código → APK + web; iOS más adelante) |
+| Distribución | **Privada**: Juan reparte el APK / enlace web. Sin tiendas de momento |
+| iPhone | Más adelante; requiere cuenta Apple Developer (99 $/año) + TestFlight |
+| Escala | SaaS multi-cliente, pero **empezamos por un piloto** |
+| Multi-cliente | Traccar no aísla empresas de fábrica → **capa multi-tenant la añadimos nosotros** (fase 2) |
+| Superusuario | Juan tiene panel propio para gestionar clientes, dispositivos, suscripciones y permisos |
+| Cobro | Por ahora **manual** (Juan activa/caduca suscripciones desde el panel). Pasarela de pago, fase posterior |
+| Hosting | Recomendado **Hetzner (~5-6 €/mes)**; dejar todo **desplegable con Docker** en cualquier sitio. **Pendiente de confirmar** |
+| Nombre/marca | **Pendiente** (lo dirá Juan) |
+
+## 4. Arquitectura
+```
+Dispositivos GPS (SIM/GPRS)
+      │   protocolos: GT06/Concox/Jimi, gps103/Coban, Teltonika, H02/LKGPS, Sinotrack...
+      ▼
+Servidor Traccar (TCP + API REST + WebSocket)  ──  Base de datos SQL
+      │
+      ▼
+App Flutter (Android APK + Web)  +  Panel de superusuario
+```
+- El GPS **no habla con el móvil directamente**: envía al servidor por la SIM; la
+  app lee el servidor.
+- Tiempo real de verdad vía **WebSocket** (evita el retardo del que se quejan
+  los competidores).
+
+## 5. Seguridad de Traccar (verificado — repasar al instalar = 2ª comprobación)
+- Usar **última versión 6.x (≥ 6.15)**. Versiones viejas tienen CVE graves.
+- **Desactivar el registro abierto** (fue la causa del RCE en Traccar 5).
+- **HTTPS** detrás de proxy inverso; **usuario sin privilegios**; firewall; parchear rápido.
+- CVE a tener presentes: RCE Traccar 5 (registro abierto), CVE-2025-61666 (LFI,
+  corregido 6.9.0), CVE-2026-104203 (bypass auth, corregido 6.15.0),
+  CVE-2026-23521 (path traversal subida de imágenes).
+
+## 6. Funcionalidades del piloto
+- **Login** con "mantener sesión" + recuperación de contraseña.
+- **Mapa en vivo**: dispositivos con velocidad; **mi ubicación ("Tú")** + línea/distancia al dispositivo; "hace X s".
+- **Equipos**: lista con estado, batería, **cobertura (barras de señal)** y **"Sin cobertura"** con hora de última señal.
+- **Detalle**: mini-mapa con recorrido, velocidad/batería/satélites, **cobertura de red (operador/4G/GPS)**, control de motor con **confirmación paso a paso**, viajes del día, geocercas, compartir acceso.
+- **Alta de dispositivo por modelo**: muestra servidor/puerto/protocolo y los **SMS exactos** a enviar (con copiar). Modelos cubiertos de inicio: Concox/GT06, Coban/TK103, Sinotrack, LKGPS, Teltonika.
+- **Alertas / push** fiables (reintento + copia por email en críticas).
+- **Panel de superusuario**: resumen; por cliente → activar/caducar suscripción, añadir/quitar equipos, permisos (ver / historial / controlar motor / editar).
+- **Ajustes**: Google Maps u OpenStreetMap, mantener sesión, 2FA, idioma.
+
+### Estructura tipo Ruhavik a replicar (referencia)
+- Mapa con tarjetas de unidad; **Viajes** con km por día/semana/mes; **Geocercas**
+  (círculo/rectángulo/polígono, color/transparencia); **Notificaciones**
+  (viajes, geocercas, alarmas, remolque; configurables: exceso de velocidad,
+  batería, **"tracker sin mensajes" = sin cobertura**); **comandos remotos**.
+- Ajustes de unidad en pestañas: **Común / Hardware / Notificaciones / Vista**.
+
+## 7. Mejoras frente a la competencia (Ruhavik, TKStar, LKGPS/LKGPS2, SinoTrack, AnyTracking)
+> Dato clave: TKStar, LKGPS y AnyTracking son la **misma app blanca** (`com.fw.gps.*`)
+> rebautizada. El modelo que quiere Juan ya existe, pero mal hecho.
+
+| Queja repetida | Nuestra mejora |
+|---|---|
+| "Offline" aunque funciona / ubicación con retraso | Estado real (sin cobertura / servidor / apagado) + tiempo real por WebSocket |
+| Te bloquean / sin recuperar contraseña | Login fiable, recuperación por email, reseteo desde el panel |
+| Notificaciones que no llegan | Push con reintento + copia por email + "probar notificación" |
+| Anuncios intrusivos (SinoTrack) | **Cero anuncios** |
+| Crashes / pantalla en blanco tras update | App estable; la web se actualiza sola |
+| Sin Google Maps / mapa en blanco | Elegir Google Maps u OpenStreetMap |
+| Soporte nulo / comandos incompletos | Guía de alta por modelo + soporte en español |
+| El tracker muere al caducar la suscripción | Control desde panel + aviso antes de caducar |
+| Consumo de batería (móvil y equipo) | Push (no app siempre abierta) + modos de reporte + aviso batería baja |
+| SMS de consulta gastan saldo | Config/consultas por datos; SMS solo para el alta |
+| App genérica con funciones de muchos trackers | Mostrar solo lo que soporta ese modelo |
+| Datos en servidores de China (SinoTrack) | **Servidor propio en la UE + RGPD** (argumento de venta) |
+
+## 8. Dispositivos / protocolos objetivo
+Concox / GT06 / Jimi · Coban / TK103 (gps103) · Teltonika (FMBxx) · LKGPS (H02) ·
+Sinotrack · tkstar, lkgps, at4 (a validar modelo por modelo en traccar.org/devices).
+- Config/consultas por GPRS siempre que se pueda; **SMS solo para el alta**.
+
+## 9. Legal / costes (pendientes de abordar)
+- **RGPD**: guardar ubicación de personas/vehículos en la UE obliga a política de
+  privacidad, consentimiento, contratos con clientes; geolocalizar empleados
+  tiene reglas estrictas. Revisión legal antes del lanzamiento comercial.
+- **Costes**: servidor ~5-12 €/mes (según nº de dispositivos) + dominio ~10 €/año;
+  Apple 99 $/año (solo iPhone); Google 25 $ único (solo si se usa Play Store).
+- **Marca "Traccar"** es registrada: el producto va con la marca de Juan, no "Traccar".
+
+## 10. Estado actual
+- **Boceto interactivo**: https://claude.ai/artifact/Q2sZifXfZfKnofUXwAXLLi (v4: verde Ruhavik + cobertura).
+- Repo: `juanbagu/replica-plugin`, rama de trabajo `claude/epic-cori-piibr5`.
+- Fase actual: **diseño/boceto validándose**. Sin código de producción aún.
+
+## 11. Próximos pasos (backlog)
+1. [ ] Confirmar **nombre/marca** y **hosting**.
+2. [ ] (Opcional boceto) añadir "probar notificación", "modos de reporte" y aviso "suscripción por caducar".
+3. [ ] (Opcional boceto) afinar estructura/colores exactos de Ruhavik con captura real.
+4. [ ] Montar **Traccar asegurado** con Docker (2ª verificación de seguridad).
+5. [ ] Base de datos de **comandos por modelo** (servidor/puerto/SMS) como dato editable.
+6. [ ] App **Flutter** (pantallas del boceto) → APK + web, conectada a la API de Traccar.
+7. [ ] **Panel de superusuario** (clientes, dispositivos, suscripciones, permisos).
+8. [ ] Fase 2: capa multi-tenant (aislamiento entre clientes), cobro automático, iOS/TestFlight, publicación en tiendas.
