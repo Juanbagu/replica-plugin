@@ -70,7 +70,7 @@ App Flutter (Android APK + Web)  +  Panel de superusuario
 - **Panel de superusuario**: resumen; por cliente → activar/caducar suscripción, añadir/quitar equipos, permisos (ver / historial / controlar motor / editar).
 - **Ajustes**: Google Maps u OpenStreetMap, mantener sesión, 2FA, idioma.
 - **Zona horaria España (Europe/Madrid) SIEMPRE**: todas las horas (mapa, fichas, alertas) y los **históricos/reportes** se muestran en horario de España, con **cambio verano/invierno automático**. Se guarda en UTC y se convierte al mostrar (no se depende del reloj de la baliza).
-- **Historial de recorrido**: ver el trayecto y las **paradas** (reportes route/trips de Traccar), en horario de España, consultable por fechas y exportable.
+- **Historial de recorrido**: **selector de fecha/hora** (día, mes, año; Desde/Hasta) con accesos rápidos (Hoy/Ayer/7 días/Mes); **recorrido dibujado en el mapa** del periodo (inicio A → fin B); **paradas marcadas** con el **tiempo parado** de cada una; **tocar una parada abre Google Maps** en ese punto. Reportes route/trips de Traccar, en horario de España, exportable.
 
 ### Estructura tipo Ruhavik a replicar (referencia)
 - Mapa con tarjetas de unidad; **Viajes** con km por día/semana/mes; **Geocercas**
@@ -138,7 +138,7 @@ Entorno de prueba: `demo.traccar.org` (Traccar v6.17.0). Cuenta de prueba creada
 - **Seguridad (aviso del demo)**: tiene **registro abierto** (`registration:true`) y acepta `123456`. En el nuestro: registro cerrado, política de contraseñas, 2FA (TOTP), `limitCommands`/solo-lectura por usuario, auditoría, RGPD/UE.
 
 ### Backlog de seguridad y mejoras (añadido tras la prueba)
-- [ ] App: no pintar posiciones `valid:false`; usar última conocida + aviso "sin señal GPS".
+- [ ] App: no pintar posiciones `valid:false` (usar última conocida). **Distinguir "GPS en reposo"** (parado/sin movimiento: el asset tracker apaga el GPS para ahorrar batería, `motion:false`) de **"sin cobertura GPS"** real, para no dar falsos avisos.
 - [ ] Servidor: registro cerrado, política de contraseñas, bloqueo por intentos, 2FA obligatorio para admin.
 - [ ] Permisos finos por usuario (no todos pueden cortar motor); auditoría de comandos/accesos.
 - [ ] Activar geocoder (direcciones), batería en % + estado de carga, encendido on/off en la ficha.
