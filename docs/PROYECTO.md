@@ -69,6 +69,8 @@ App Flutter (Android APK + Web)  +  Panel de superusuario
 - **Alertas / push** fiables (reintento + copia por email en críticas).
 - **Panel de superusuario**: resumen; por cliente → activar/caducar suscripción, añadir/quitar equipos, permisos (ver / historial / controlar motor / editar).
 - **Ajustes**: Google Maps u OpenStreetMap, mantener sesión, 2FA, idioma.
+- **Zona horaria España (Europe/Madrid) SIEMPRE**: todas las horas (mapa, fichas, alertas) y los **históricos/reportes** se muestran en horario de España, con **cambio verano/invierno automático**. Se guarda en UTC y se convierte al mostrar (no se depende del reloj de la baliza).
+- **Historial de recorrido**: ver el trayecto y las **paradas** (reportes route/trips de Traccar), en horario de España, consultable por fechas y exportable.
 
 ### Estructura tipo Ruhavik a replicar (referencia)
 - Mapa con tarjetas de unidad; **Viajes** con km por día/semana/mes; **Geocercas**
