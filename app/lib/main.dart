@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'traccar.dart';
+import 'app_shell.dart';
 import 'screens/login_screen.dart';
-import 'screens/home_screen.dart';
 
 void main() => runApp(const GeoFleetApp());
 
@@ -22,7 +22,6 @@ class GeoFleetApp extends StatelessWidget {
   }
 }
 
-/// Arranque: si hay sesión guardada entra al mapa; si no, al login.
 class _Boot extends StatefulWidget {
   const _Boot();
   @override
@@ -46,7 +45,7 @@ class _BootState extends State<_Boot> {
     } catch (_) {}
     if (!mounted) return;
     final next = (base != null && auth != null)
-        ? HomeScreen(api: Traccar(base, auth))
+        ? AppShell(api: Traccar(base, auth))
         : const LoginScreen();
     Navigator.pushReplacement(
         context, MaterialPageRoute(builder: (_) => next));

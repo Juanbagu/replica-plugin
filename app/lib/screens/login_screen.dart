@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../traccar.dart';
-import 'home_screen.dart';
+import '../app_shell.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -36,7 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await _storage.write(key: 'auth', value: api.auth);
       if (!mounted) return;
       Navigator.pushReplacement(
-          context, MaterialPageRoute(builder: (_) => HomeScreen(api: api)));
+          context, MaterialPageRoute(builder: (_) => AppShell(api: api)));
     } catch (e) {
       setState(() {
         _err = 'No se pudo conectar: $e';
