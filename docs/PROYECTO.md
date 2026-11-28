@@ -132,7 +132,9 @@ Entorno de prueba: `demo.traccar.org` (Traccar v6.17.0). Cuenta de prueba creada
 
 - **Comunicación OK de extremo a extremo**: el AT4 conectó, figura **online**, protocolo **gt06** confirmado (puerto 5023). Acceso por API y por sesión web verificados.
 - **Primera señal**: **GSM OK** (rssi 4, batería 3,9 V, cargando) pero **sin fix GPS** (`valid:false`, lat/long 0,0, fixTime 1980) → el equipo habla pero aún no ve satélites (interior/parado). Valida separar cobertura GPS y GSM.
-- **Mejora clave detectada**: sin fix GPS la posición llega como **0,0** (cae en el mar). La app **no** debe pintar 0,0: mostrar **última posición conocida** + "esperando señal GPS".
+- **Mejora clave detectada**: sin fix GPS la posición llega como **0,0** (cae en el mar). La app **no** debe pintar 0,0: mostrar **última posición conocida** + "esperando señal GPS". (Al saltar de 0,0 a la posición real, Traccar calculó una "distancia" falsa de ~4.231 km → otra razón para ignorar 0,0.)
+- **Primer fix GPS (al moverse)**: coords 37.99339, -1.13795 (zona Murcia), **8 satélites**. El GPS se activó al salir/moverse (confirma "GPS en reposo" cuando está quieto).
+- **Desfase horario detectado**: la baliza mandó su `deviceTime`/`fixTime` con **~1 h de desfase** respecto al `serverTime`. Decisión: **normalizar** (usar serverTime o corregir el reloj/GMT del equipo) y mostrar siempre en Europe/Madrid.
 - **Comandos disponibles**: `engineStop`, `engineResume`, `custom` → se puede cortar/reactivar motor desde app/panel.
 - **Geocoder desactivado** en el demo (`address:null`) → en nuestro servidor activar geocodificación para mostrar direcciones por calle.
 - **Seguridad (aviso del demo)**: tiene **registro abierto** (`registration:true`) y acepta `123456`. En el nuestro: registro cerrado, política de contraseñas, 2FA (TOTP), `limitCommands`/solo-lectura por usuario, auditoría, RGPD/UE.
