@@ -136,6 +136,9 @@ Entorno de prueba: `demo.traccar.org` (Traccar v6.17.0). Cuenta de prueba creada
 - **Primer fix GPS (al moverse)**: coords 37.99339, -1.13795 (zona Murcia), **8 satélites**. El GPS se activó al salir/moverse (confirma "GPS en reposo" cuando está quieto).
 - **Hora (corregido)**: en los latidos actuales `deviceTime` == `serverTime` → el **reloj del equipo va bien** (UTC). El "desfase de ~1 h" del primer fix era una **posición antigua almacenada** (fixTime viejo), no un error de reloj. Mantener: guardar UTC, mostrar en Europe/Madrid, y en reportes vigilar fixTime caducados.
 - **GPS "congelado" sin movimiento**: con `motion:false`/`ignition:false`, el AT4 **reenvía el último fix** (fixTime fijo) y no refresca el GPS aunque pase el tiempo; solo refresca al detectar **movimiento/vibración real**. App: marcar "en reposo / sin movimiento" y no pintarlo como recorrido ni como "sin cobertura". Equipo: si se quiere refresco en marcha, ajustar sensibilidad de movimiento o intervalo por SMS.
+- **En marcha (coche): refresco correcto** — posiciones nuevas cada ~20 s, velocidad/rumbo reales, y **detecta paradas** (speed 0 / motion:false). Recorrido real captado por Murcia.
+- **Unidades crudas de la API**: velocidad en **nudos** (×1,852 → km/h) y distancia en metros → la app muestra **km/h** y km.
+- **fixTime de paquetes GPS ~1 h atrasado** (reloj GPS del equipo): para históricos y hora usar **serverTime** (UTC real) convertido a Europe/Madrid, o ajustar el GMT del equipo.
 - **Comandos disponibles**: `engineStop`, `engineResume`, `custom` → se puede cortar/reactivar motor desde app/panel.
 - **Geocoder desactivado** en el demo (`address:null`) → en nuestro servidor activar geocodificación para mostrar direcciones por calle.
 - **Seguridad (aviso del demo)**: tiene **registro abierto** (`registration:true`) y acepta `123456`. En el nuestro: registro cerrado, política de contraseñas, 2FA (TOTP), `limitCommands`/solo-lectura por usuario, auditoría, RGPD/UE.
