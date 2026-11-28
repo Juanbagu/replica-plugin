@@ -1,0 +1,52 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "claude/epic-cori-piibr5" ]
+    paths:
+      - "app/**"
+      - ".github/workflows/build-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: stable
+
+      - name: Generar plataforma Android (android/) para app/
+        run: |
+          flutter create --platforms=android --org app.geofleet --project-name geofleet /tmp/scaffold
+          cp -r /tmp/scaffold/android app/android
+          MAN="app/android/app/src/main/AndroidManifest.xml"
+          if ! grep -q 'android.permission.INTERNET' "$MAN"; then
+            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$MAN"
+          fi
+
+      - name: Dependencias
+        working-directory: app
+        run: flutter pub get
+
+      - name: Compilar APK (release, firmado con clave de depuración para pruebas)
+        working-directory: app
+        run: flutter build apk --release
+
+      - name: Subir APK como artefacto descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: geofleet-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
