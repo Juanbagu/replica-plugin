@@ -73,6 +73,7 @@ App Flutter (Android APK + Web)  +  Panel de superusuario
 - **Zona horaria España (Europe/Madrid) SIEMPRE**: todas las horas (mapa, fichas, alertas) y los **históricos/reportes** se muestran en horario de España, con **cambio verano/invierno automático**. Se guarda en UTC y se convierte al mostrar (no se depende del reloj de la baliza).
 - **Historial de recorrido**: **selector de fecha/hora** (día, mes, año; Desde/Hasta) con accesos rápidos (Hoy/Ayer/7 días/Mes); **recorrido dibujado en el mapa** del periodo (inicio A → fin B); **paradas marcadas** con el **tiempo parado** de cada una; **tocar una parada abre Google Maps** en ese punto. Reportes route/trips de Traccar, en horario de España, exportable. En el boceto ya está volcado el **recorrido REAL** de la prueba del AT4 (Murcia, 1,78 km, 2 paradas).
 - **Frecuencia del recorrido ajustable** por dispositivo (subir/bajar: 10 s / 30 s / 1 min / 5 min) con envío del comando (`TIMER,<seg>#`). **Sugerencia automática**: la app detecta **ciudad** (propone reportar más seguido, más detalle) o **carretera** (propone espaciar y **ahorrar batería**); el usuario acepta o no.
+- **Ficha de instalación por dispositivo**: acceso **"Instalación"** en cada equipo → **esquema del coche** para marcar **dónde va oculta la baliza**, más **matrícula**, **color** y **operación/cuenta**, y notas. Ayuda a localizarla para recuperarla o cambiarla.
 
 ### Estructura tipo Ruhavik a replicar (referencia)
 - Mapa con tarjetas de unidad; **Viajes** con km por día/semana/mes; **Geocercas**
