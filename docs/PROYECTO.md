@@ -139,7 +139,7 @@ Sinotrack · tkstar, lkgps, at4 (a validar modelo por modelo en traccar.org/devi
 
 ## 12. Hallazgos de la prueba real (servidor demo, 28/11/2026)
 Entorno de prueba: `demo.traccar.org` (Traccar v6.17.0). Cuenta de prueba creada por API
-(`juanbagu.test@example.com`), AT4 (IMEI …983) dado de alta como dispositivo 102455.
+(credenciales fuera del repositorio), AT4 (IMEI …983) dado de alta como dispositivo 102455.
 
 - **Comunicación OK de extremo a extremo**: el AT4 conectó, figura **online**, protocolo **gt06** confirmado (puerto 5023). Acceso por API y por sesión web verificados.
 - **Primera señal**: **GSM OK** (rssi 4, batería 3,9 V, cargando) pero **sin fix GPS** (`valid:false`, lat/long 0,0, fixTime 1980) → el equipo habla pero aún no ve satélites (interior/parado). Valida separar cobertura GPS y GSM.
@@ -152,7 +152,7 @@ Entorno de prueba: `demo.traccar.org` (Traccar v6.17.0). Cuenta de prueba creada
 - **fixTime de paquetes GPS ~1 h atrasado** (reloj GPS del equipo): para históricos y hora usar **serverTime** (UTC real) convertido a Europe/Madrid, o ajustar el GMT del equipo.
 - **Sin control de motor/relé**: las balizas son **autónomas a batería**, no van conectadas a motor/relé/bomba. Aunque Traccar exponga engineStop/relé, **no se usan**. (Control remoto retirado del boceto.)
 - **Geocoder desactivado** en el demo (`address:null`) → en nuestro servidor activar geocodificación para mostrar direcciones por calle.
-- **Seguridad (aviso del demo)**: tiene **registro abierto** (`registration:true`) y acepta `123456`. En el nuestro: registro cerrado, política de contraseñas, 2FA (TOTP), `limitCommands`/solo-lectura por usuario, auditoría, RGPD/UE.
+- **Seguridad (aviso del demo)**: tiene **registro abierto** (`registration:true`) y acepta contraseñas débiles. En el nuestro: registro cerrado, política de contraseñas, 2FA (TOTP), `limitCommands`/solo-lectura por usuario, auditoría, RGPD/UE.
 
 ### Backlog de seguridad y mejoras (añadido tras la prueba)
 - [ ] App: no pintar posiciones `valid:false` (usar última conocida). **Distinguir "GPS en reposo"** (parado/sin movimiento: el asset tracker apaga el GPS para ahorrar batería, `motion:false`) de **"sin cobertura GPS"** real, para no dar falsos avisos.
@@ -163,3 +163,21 @@ Entorno de prueba: `demo.traccar.org` (Traccar v6.17.0). Cuenta de prueba creada
 - [ ] Afinar frecuencia de reporte: en movimiento llega cada ~15-25 s y parado cada ~2-3,5 min; configurable por dispositivo (~10 s en vehículo enchufado, 20-30 s en batería).
 - [ ] Trazado de ruta: **map-matching** ("ajustar a carretera") e interpolación para un recorrido limpio que no corte curvas a velocidad.
 - [ ] Umbral de "parada" en históricos (p. ej. > 2 min cuenta como parada; semáforos no) — configurable en reportes trips/stops.
+
+## 13. App piloto (MVP) y conclusiones de la competencia
+- **APK vía CI (GitHub Actions)**: no se compila en el entorno Claude (sin SDK Android/Flutter + red limitada). El APK se genera en Actions y se descarga como artefacto `geofleet-apk`. Código Flutter en `app/`.
+- **MVP v0.1**: login Traccar + **mapa en vivo** (OpenStreetMap de momento; Google Maps necesita API key → se añade después) + lista de equipos + **detalle** (velocidad km/h, GPS/GSM, batería, última señal). No pinta 0,0; estado online/offline/sin-GPS claro; **sesión con token seguro**.
+- **Conclusiones TrackSolid Pro / Winnes** (quejas parecidas; **Winnes = misma app blanca `com.fw.gps.*`**; **TrackSolid Pro = plataforma de fábrica del AT4**):
+  - Alertas poco fiables / falsas geocercas / solo con app abierta → **push server-side** fiable + geocercas bien calculadas + "probar notificación".
+  - **Historial/playback que crashea**; sin control de velocidad de reproducción → historial robusto + velocidad de reproducción.
+  - Posición con retraso / "offline" días / imprecisa → tiempo real + estado claro + última posición conocida.
+  - **Deslogueos** y no poder volver a entrar → sesión estable con token.
+  - Pantallas que **crashean** (geocercas/historial) → robustez y manejo de errores.
+  - Soporte nulo / instrucciones malas → soporte en español + guía de alta por modelo.
+  - Suscripciones caras/caducidad → control transparente desde el panel.
+
+### Backlog app
+- [ ] Google Maps con API key (sustituir el OSM del MVP) como proveedor por defecto.
+- [ ] "Mi ubicación" en el mapa (permiso de localización) junto a las balizas.
+- [ ] Implementar en Flutter el resto de pantallas del boceto (panel, roles/permisos, instalación, ficha técnica, alertas por baliza, historial con paradas, compartir enlace).
+- [ ] WebSocket de Traccar para tiempo real inmediato (en vez de sondeo cada 15 s).

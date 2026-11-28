@@ -5,3 +5,13 @@
 
 # Logs y temporales
 *.log
+
+# Flutter / Dart (generado; el APK se compila en CI)
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/build/
+app/android/
+app/ios/
+app/.packages
+app/pubspec.lock
