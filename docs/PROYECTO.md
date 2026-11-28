@@ -64,7 +64,7 @@ App Flutter (Android APK + Web)  +  Panel de superusuario
 ## 6. Funcionalidades del piloto
 - **Login** con "mantener sesión" + recuperación de contraseña.
 - **Mapa en vivo**: dispositivos con velocidad; **mi ubicación ("Tú")** + línea/distancia al dispositivo; "hace X s".
-- **Equipos**: lista con estado, batería, **cobertura GPS (satélites) y GSM (red móvil) por separado** y **"Sin cobertura"** con hora de última señal.
+- **Equipos**: lista con estado, batería, **cobertura GPS (satélites) y GSM (red móvil) por separado** y **"Sin cobertura"** con hora de última señal. Cada equipo tiene un **interruptor 👁️ para mostrarlo/ocultarlo en el mapa**: solo se siguen en tiempo real los que el usuario marque (no se muestran todos por defecto).
 - **Detalle**: mini-mapa con recorrido, velocidad/batería/satélites, **cobertura GPS y GSM por separado** (satélites vs. red móvil), botón **"Cómo llegar"** (abre Google Maps con navegación hasta el dispositivo), viajes del día, geocercas, compartir acceso.
 - **Alta de dispositivo por modelo y operador**: eliges **modelo** + **compañía telefónica** y la app rellena el **APN automáticamente**; muestra servidor/puerto/protocolo y los **SMS exactos** a enviar (con copiar). Modelos de inicio: Concox AT4, Concox/GT06, Coban/TK103, Sinotrack, LKGPS, Teltonika. Operadores con APN: Movistar, Vodafone, Orange, Yoigo, MásMóvil, Digi, Simyo, Pepephone (a verificar por SIM/M2M). Además, **panel de configuraciones por modelo**: intervalo de subida, datos GPRS ON/OFF, GPS ON/OFF, pedir posición, cortar/restablecer corriente (relé) y reiniciar, cada uno con su **comando exacto** (plantillas a validar por modelo).
 - **Alertas / push** fiables (reintento + copia por email en críticas).
