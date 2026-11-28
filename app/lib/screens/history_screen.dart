@@ -1,8 +1,19 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../traccar.dart';
 import '../models.dart';
+
+double _haversineKm(LatLng a, LatLng b) {
+  const r = 6371.0;
+  final dLat = (b.latitude - a.latitude) * math.pi / 180;
+  final dLon = (b.longitude - a.longitude) * math.pi / 180;
+  final la1 = a.latitude * math.pi / 180;
+  final la2 = b.latitude * math.pi / 180;
+  final h = math.sin(dLat / 2) * math.sin(dLat / 2) +
+      math.cos(la1) * math.cos(la2) * math.sin(dLon / 2) * math.sin(dLon / 2);
+  return r * 2 * math.atan2(math.sqrt(h), math.sqrt(1 - h));
+}
 
 class HistoryScreen extends StatefulWidget {
   final Traccar api;
@@ -13,6 +24,7 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
+  GoogleMapController? _controller;
   List<LatLng> _pts = [];
   String _label = 'Hoy';
   double _km = 0;
@@ -33,8 +45,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
     });
     try {
       final now = DateTime.now();
-      final start =
-          DateTime(now.year, now.month, now.day).subtract(Duration(days: daysAgo));
+      final start = DateTime(now.year, now.month, now.day)
+          .subtract(Duration(days: daysAgo));
       final end = daysAgo == 0 ? now : start.add(const Duration(days: 1));
       final pts = await widget.api.routeFor(
         widget.device.id,
@@ -44,11 +56,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
       final list = <LatLng>[];
       double km = 0;
       LatLng? prev;
-      const dist = Distance();
       for (final p in pts) {
         if (p.valid && p.lat != 0) {
           final c = LatLng(p.lat, p.lon);
-          if (prev != null) km += dist(prev, c) / 1000;
+          if (prev != null) km += _haversineKm(prev, c);
           list.add(c);
           prev = c;
         }
@@ -59,6 +70,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
         _km = km;
         _loading = false;
       });
+      if (list.isNotEmpty) {
+        await _controller?.animateCamera(
+            CameraUpdate.newLatLngZoom(list.first, 14));
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -71,8 +86,29 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final center = _pts.isNotEmpty ? _pts.first : LatLng(40.4, -3.7);
     final d = widget.device;
+    final markers = <Marker>{};
+    final polylines = <Polyline>{};
+    if (_pts.isNotEmpty) {
+      markers.add(Marker(
+          markerId: const MarkerId('ini'),
+          position: _pts.first,
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+          infoWindow: const InfoWindow(title: 'Inicio')));
+      markers.add(Marker(
+          markerId: const MarkerId('fin'),
+          position: _pts.last,
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+          infoWindow: const InfoWindow(title: 'Fin')));
+    }
+    if (_pts.length >= 2) {
+      polylines.add(Polyline(
+        polylineId: const PolylineId('ruta'),
+        points: _pts,
+        width: 5,
+        color: const Color(0xFF2BA84A),
+      ));
+    }
     return Scaffold(
       appBar: AppBar(
           title: Text('Recorrido · ${d.name.isEmpty ? d.uniqueId : d.name}')),
@@ -103,64 +139,31 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   Text('Error: $_err', style: const TextStyle(color: Colors.red)),
             ),
           Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : FlutterMap(
-                    options: MapOptions(
-                      initialCenter: center,
-                      initialZoom: _pts.isEmpty ? 6 : 14,
-                    ),
-                    children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'app.geofleet',
+            child: Stack(
+              children: [
+                GoogleMap(
+                  initialCameraPosition: const CameraPosition(
+                      target: LatLng(40.4, -3.7), zoom: 5),
+                  markers: markers,
+                  polylines: polylines,
+                  onMapCreated: (c) => _controller = c,
+                ),
+                if (_loading)
+                  const Center(child: CircularProgressIndicator()),
+                if (!_loading && _pts.isEmpty && _err == null)
+                  const Center(
+                    child: Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Text('Sin recorrido en ese periodo.'),
                       ),
-                      if (_pts.length >= 2)
-                        PolylineLayer(polylines: [
-                          Polyline(
-                              points: _pts,
-                              strokeWidth: 4,
-                              color: const Color(0xFF2BA84A)),
-                        ]),
-                      MarkerLayer(markers: [
-                        if (_pts.isNotEmpty)
-                          Marker(
-                              point: _pts.first,
-                              width: 22,
-                              height: 22,
-                              child: const _Dot(Colors.green)),
-                        if (_pts.isNotEmpty)
-                          Marker(
-                              point: _pts.last,
-                              width: 22,
-                              height: 22,
-                              child: const _Dot(Colors.red)),
-                      ]),
-                    ],
+                    ),
                   ),
-          ),
-          if (!_loading && _pts.isEmpty && _err == null)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(
-                  'Sin recorrido en ese periodo (no hubo posiciones GPS válidas).'),
+              ],
             ),
+          ),
         ],
       ),
     );
   }
-}
-
-class _Dot extends StatelessWidget {
-  final Color color;
-  const _Dot(this.color);
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 3),
-        ),
-      );
 }

@@ -31,12 +31,17 @@ jobs:
           channel: stable
 
       - name: Generar plataforma Android (android/) para app/
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
         run: |
           flutter create --platforms=android --org app.geofleet --project-name geofleet /tmp/scaffold
           cp -r /tmp/scaffold/android app/android
           MAN="app/android/app/src/main/AndroidManifest.xml"
           if ! grep -q 'android.permission.INTERNET' "$MAN"; then
-            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$MAN"
+            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application#' "$MAN"
+          fi
+          if ! grep -q 'com.google.android.geo.API_KEY' "$MAN"; then
+            sed -i "s#</application>#    <meta-data android:name=\"com.google.android.geo.API_KEY\" android:value=\"${GOOGLE_MAPS_API_KEY}\"/>\n    </application>#" "$MAN"
           fi
 
       - name: Dependencias
