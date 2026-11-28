@@ -68,7 +68,12 @@ App Flutter (Android APK + Web)  +  Panel de superusuario
 - **Detalle**: mini-mapa con recorrido, velocidad/batería/satélites, **cobertura GPS y GSM por separado** (satélites vs. red móvil), botón **"Cómo llegar"** (abre Google Maps con navegación hasta el dispositivo), viajes del día, geocercas, compartir acceso.
 - **Alta de dispositivo por modelo y operador**: eliges **modelo** + **compañía telefónica** y la app rellena el **APN automáticamente**; muestra servidor/puerto/protocolo y los **SMS exactos** a enviar (con copiar). Modelos de inicio: Concox AT4, Concox/GT06, Coban/TK103, Sinotrack, LKGPS, Teltonika. Operadores con APN: Movistar, Vodafone, Orange, Yoigo, MásMóvil, Digi, Simyo, Pepephone (a verificar por SIM/M2M). Además, **panel de configuraciones por modelo**: intervalo de subida, datos GPRS ON/OFF, GPS ON/OFF, pedir posición, cortar/restablecer corriente (relé) y reiniciar, cada uno con su **comando exacto** (plantillas a validar por modelo).
 - **Alertas / push** fiables (reintento + copia por email en críticas).
-- **Panel de superusuario**: resumen; por cliente → activar/caducar suscripción, añadir/quitar equipos, permisos (ver / historial / geocercas / editar).
+- **Panel de superusuario**: resumen; por cliente → activar/caducar suscripción, añadir/quitar equipos; acceso a **Permisos y roles** y a **Compartir (enlace temporal)**.
+- **Roles y permisos (el superusuario marca/desmarca con ✓)**:
+  - **Superusuario (Juan)**: acceso total, no limitable.
+  - **Usuario (gestor)**: ve **varias balizas**; permisos marcables uno a uno — ver ubicación, recorrido/historial, **modificar tiempos (intervalo)**, **ver emails/alertas**, **características técnicas del dispositivo**, **características técnicas del software**, geocercas, editar ficha, compartir.
+  - **Usuario final**: **solo ve las balizas asignadas**, sin tocar nada.
+- **Compartir con enlace temporal**: genera un enlace con **duración** (1 h / 24 h / 7 d / 30 d) para ver **solo las balizas marcadas**, con opción de **incluir o no el recorrido/historial**; caduca por sí solo.
 - **Mapa por defecto: Google Maps** (con opción a OpenStreetMap), mostrando **mi ubicación actual** y las **balizas** (identificadas por matrícula). En el boceto es una representación (el visor de artefactos no incrusta mapas externos); en la app Flutter será Google Maps real (`google_maps_flutter`).
 - **Ajustes**: proveedor de mapa (Google por defecto), mantener sesión, 2FA, idioma.
 - **Zona horaria España (Europe/Madrid) SIEMPRE**: todas las horas (mapa, fichas, alertas) y los **históricos/reportes** se muestran en horario de España, con **cambio verano/invierno automático**. Se guarda en UTC y se convierte al mostrar (no se depende del reloj de la baliza).
