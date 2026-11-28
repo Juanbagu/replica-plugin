@@ -36,6 +36,7 @@ que Ruhavik no tiene: subcuentas y panel de superusuario.
 | Cobro | Por ahora **manual** (Juan activa/caduca suscripciones desde el panel). Pasarela de pago, fase posterior |
 | Hosting | Recomendado **Hetzner (~5-6 €/mes)**; dejar todo **desplegable con Docker** en cualquier sitio. **Pendiente de confirmar** |
 | Nombre/marca | **Pendiente** (lo dirá Juan) |
+| Tipo de dispositivo | **Balizas autónomas a batería** (asset trackers); **sin** conexión a motor/relé/bomba → sin corte remoto |
 
 ## 4. Arquitectura
 ```
@@ -64,10 +65,10 @@ App Flutter (Android APK + Web)  +  Panel de superusuario
 - **Login** con "mantener sesión" + recuperación de contraseña.
 - **Mapa en vivo**: dispositivos con velocidad; **mi ubicación ("Tú")** + línea/distancia al dispositivo; "hace X s".
 - **Equipos**: lista con estado, batería, **cobertura GPS (satélites) y GSM (red móvil) por separado** y **"Sin cobertura"** con hora de última señal.
-- **Detalle**: mini-mapa con recorrido, velocidad/batería/satélites, **cobertura GPS y GSM por separado** (satélites vs. red móvil), botón **"Cómo llegar"** (abre Google Maps con navegación hasta el dispositivo), control de motor con **confirmación paso a paso**, viajes del día, geocercas, compartir acceso.
+- **Detalle**: mini-mapa con recorrido, velocidad/batería/satélites, **cobertura GPS y GSM por separado** (satélites vs. red móvil), botón **"Cómo llegar"** (abre Google Maps con navegación hasta el dispositivo), viajes del día, geocercas, compartir acceso.
 - **Alta de dispositivo por modelo y operador**: eliges **modelo** + **compañía telefónica** y la app rellena el **APN automáticamente**; muestra servidor/puerto/protocolo y los **SMS exactos** a enviar (con copiar). Modelos de inicio: Concox AT4, Concox/GT06, Coban/TK103, Sinotrack, LKGPS, Teltonika. Operadores con APN: Movistar, Vodafone, Orange, Yoigo, MásMóvil, Digi, Simyo, Pepephone (a verificar por SIM/M2M). Además, **panel de configuraciones por modelo**: intervalo de subida, datos GPRS ON/OFF, GPS ON/OFF, pedir posición, cortar/restablecer corriente (relé) y reiniciar, cada uno con su **comando exacto** (plantillas a validar por modelo).
 - **Alertas / push** fiables (reintento + copia por email en críticas).
-- **Panel de superusuario**: resumen; por cliente → activar/caducar suscripción, añadir/quitar equipos, permisos (ver / historial / controlar motor / editar).
+- **Panel de superusuario**: resumen; por cliente → activar/caducar suscripción, añadir/quitar equipos, permisos (ver / historial / geocercas / editar).
 - **Ajustes**: Google Maps u OpenStreetMap, mantener sesión, 2FA, idioma.
 - **Zona horaria España (Europe/Madrid) SIEMPRE**: todas las horas (mapa, fichas, alertas) y los **históricos/reportes** se muestran en horario de España, con **cambio verano/invierno automático**. Se guarda en UTC y se convierte al mostrar (no se depende del reloj de la baliza).
 - **Historial de recorrido**: **selector de fecha/hora** (día, mes, año; Desde/Hasta) con accesos rápidos (Hoy/Ayer/7 días/Mes); **recorrido dibujado en el mapa** del periodo (inicio A → fin B); **paradas marcadas** con el **tiempo parado** de cada una; **tocar una parada abre Google Maps** en ese punto. Reportes route/trips de Traccar, en horario de España, exportable. En el boceto ya está volcado el **recorrido REAL** de la prueba del AT4 (Murcia, 1,78 km, 2 paradas).
@@ -140,14 +141,14 @@ Entorno de prueba: `demo.traccar.org` (Traccar v6.17.0). Cuenta de prueba creada
 - **En marcha (coche): refresco correcto** — posiciones nuevas cada ~20 s, velocidad/rumbo reales, y **detecta paradas** (speed 0 / motion:false). Recorrido real captado por Murcia.
 - **Unidades crudas de la API**: velocidad en **nudos** (×1,852 → km/h) y distancia en metros → la app muestra **km/h** y km.
 - **fixTime de paquetes GPS ~1 h atrasado** (reloj GPS del equipo): para históricos y hora usar **serverTime** (UTC real) convertido a Europe/Madrid, o ajustar el GMT del equipo.
-- **Comandos disponibles**: `engineStop`, `engineResume`, `custom` → se puede cortar/reactivar motor desde app/panel.
+- **Sin control de motor/relé**: las balizas son **autónomas a batería**, no van conectadas a motor/relé/bomba. Aunque Traccar exponga engineStop/relé, **no se usan**. (Control remoto retirado del boceto.)
 - **Geocoder desactivado** en el demo (`address:null`) → en nuestro servidor activar geocodificación para mostrar direcciones por calle.
 - **Seguridad (aviso del demo)**: tiene **registro abierto** (`registration:true`) y acepta `123456`. En el nuestro: registro cerrado, política de contraseñas, 2FA (TOTP), `limitCommands`/solo-lectura por usuario, auditoría, RGPD/UE.
 
 ### Backlog de seguridad y mejoras (añadido tras la prueba)
 - [ ] App: no pintar posiciones `valid:false` (usar última conocida). **Distinguir "GPS en reposo"** (parado/sin movimiento: el asset tracker apaga el GPS para ahorrar batería, `motion:false`) de **"sin cobertura GPS"** real, para no dar falsos avisos.
 - [ ] Servidor: registro cerrado, política de contraseñas, bloqueo por intentos, 2FA obligatorio para admin.
-- [ ] Permisos finos por usuario (no todos pueden cortar motor); auditoría de comandos/accesos.
+- [ ] Permisos finos por usuario (ver / historial / geocercas / editar); auditoría de accesos.
 - [ ] Activar geocoder (direcciones), batería en % + estado de carga, encendido on/off en la ficha.
 - [ ] Panel admin: tablero de salud (offline / sin GPS / batería baja) y alta masiva por IMEI/CSV.
 - [ ] Afinar frecuencia de reporte: en movimiento llega cada ~15-25 s y parado cada ~2-3,5 min; configurable por dispositivo (~10 s en vehículo enchufado, 20-30 s en batería).
