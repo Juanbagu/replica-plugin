@@ -1,0 +1,8 @@
+# Caddy emite y renueva el certificado HTTPS automáticamente para tu dominio
+# y reenvía el tráfico seguro al Traccar interno (puerto 8082).
+# Soporta WebSocket (tiempo real) sin configuración extra.
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy traccar:8082
+}

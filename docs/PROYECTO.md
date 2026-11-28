@@ -53,7 +53,7 @@ App Flutter (Android APK + Web)  +  Panel de superusuario
   los competidores).
 
 ## 5. Seguridad de Traccar (verificado — repasar al instalar = 2ª comprobación)
-- Usar **última versión 6.x (≥ 6.15)**. Versiones viejas tienen CVE graves.
+- Usar **la última versión estable** (hoy **6.14.5**) y **actualizar en cuanto salga parche**. Las versiones viejas tienen CVE graves.
 - **Desactivar el registro abierto** (fue la causa del RCE en Traccar 5).
 - **HTTPS** detrás de proxy inverso; **usuario sin privilegios**; firewall; parchear rápido.
 - CVE a tener presentes: RCE Traccar 5 (registro abierto), CVE-2025-61666 (LFI,
@@ -112,13 +112,13 @@ Sinotrack · tkstar, lkgps, at4 (a validar modelo por modelo en traccar.org/devi
 ## 10. Estado actual
 - **Boceto interactivo**: https://claude.ai/artifact/Q2sZifXfZfKnofUXwAXLLi (v4: verde Ruhavik + cobertura).
 - Repo: `juanbagu/replica-plugin`, rama de trabajo `claude/epic-cori-piibr5`.
-- Fase actual: **diseño/boceto validándose**. Sin código de producción aún.
+- Fase actual: **diseño/boceto validándose** + **groundwork del servidor** Traccar preparado en `infra/traccar/` (docker-compose + HTTPS + guía de seguridad), pendiente de desplegar en un VPS.
 
 ## 11. Próximos pasos (backlog)
 1. [ ] Confirmar **nombre/marca** y **hosting**.
 2. [ ] (Opcional boceto) añadir "probar notificación", "modos de reporte" y aviso "suscripción por caducar".
 3. [ ] (Opcional boceto) afinar estructura/colores exactos de Ruhavik con captura real.
-4. [ ] Montar **Traccar asegurado** con Docker (2ª verificación de seguridad).
+4. [~] **Traccar asegurado** con Docker: groundwork listo en `infra/traccar/`; falta **desplegar en VPS** y hacer la 2ª verificación de seguridad en vivo.
 5. [ ] Base de datos de **comandos por modelo** (servidor/puerto/SMS) como dato editable.
 6. [ ] App **Flutter** (pantallas del boceto) → APK + web, conectada a la API de Traccar.
 7. [ ] **Panel de superusuario** (clientes, dispositivos, suscripciones, permisos).

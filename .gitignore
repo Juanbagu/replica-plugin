@@ -1,0 +1,7 @@
+# Secretos y entorno (nunca subir al repositorio)
+.env
+*.env
+!*.env.example
+
+# Logs y temporales
+*.log

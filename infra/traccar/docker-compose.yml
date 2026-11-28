@@ -1,0 +1,59 @@
+# Servidor Traccar asegurado para el piloto.
+# Piezas: Traccar (recibe los GPS + API) · MariaDB (base de datos) · Caddy (HTTPS automático).
+# Secretos van en el fichero .env (NO se sube al repo). Ver README.md.
+
+services:
+  traccar:
+    image: traccar/traccar:6.14.5        # Verificar que el tag existe en Docker Hub antes de desplegar.
+    restart: unless-stopped
+    depends_on: [db]
+    environment:
+      # La configuración se pasa por variables de entorno (sin secretos en ficheros del repo).
+      CONFIG_USE_ENVIRONMENT_VARIABLES: "true"
+      DATABASE_DRIVER: org.mariadb.jdbc.Driver
+      DATABASE_URL: "jdbc:mariadb://db:3306/traccar?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC"
+      DATABASE_USER: traccar
+      DATABASE_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+    ports:
+      # Puertos de los dispositivos GPS (hay que abrirlos en el firewall del servidor).
+      # Añade aquí el puerto de cada protocolo que uses (ver traccar.org/devices).
+      - "5001:5001"   # Coban / TK103            (protocolo gps103)
+      - "5013:5013"   # LKGPS                     (protocolo h02)
+      - "5023:5023"   # Concox / GT06 / Jimi / Sinotrack (protocolo gt06)
+      - "5027:5027"   # Teltonika                 (protocolo teltonika)
+    expose:
+      - "8082"        # Web/API: NO se publica al exterior; solo accesible por Caddy (HTTPS).
+    volumes:
+      - traccar-logs:/opt/traccar/logs
+
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: traccar
+      MARIADB_USER: traccar
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - db-data:/var/lib/mysql
+    # Sin 'ports': la base de datos NO se expone a internet, solo a la red interna de Docker.
+
+  caddy:
+    image: caddy:2.8
+    restart: unless-stopped
+    depends_on: [traccar]
+    environment:
+      DOMAIN: ${DOMAIN:?Define DOMAIN en .env}
+    ports:
+      - "80:80"       # Necesario para emitir el certificado HTTPS.
+      - "443:443"     # Web/API segura (HTTPS). Aquí entran los usuarios y la app.
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  traccar-logs:
+  db-data:
+  caddy-data:
+  caddy-config:
