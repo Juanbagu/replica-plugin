@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../traccar.dart';
 import '../models.dart';
@@ -20,7 +19,6 @@ class _HomeScreenState extends State<HomeScreen> {
   final _map = MapController();
   List<Device> _devices = [];
   Map<int, Pos> _pos = {};
-  LatLng? _me; // mi ubicación
   Timer? _timer;
   String? _err;
   bool _firstFit = true;
@@ -29,7 +27,6 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _refresh();
-    _locate();
     _timer = Timer.periodic(const Duration(seconds: 15), (_) => _refresh());
   }
 
@@ -58,25 +55,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// Pide permiso y obtiene la ubicación del teléfono (opcional, sin romper si falla).
-  Future<void> _locate({bool center = false}) async {
-    try {
-      if (!await Geolocator.isLocationServiceEnabled()) return;
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
-      }
-      if (perm == LocationPermission.denied ||
-          perm == LocationPermission.deniedForever) {
-        return;
-      }
-      final p = await Geolocator.getCurrentPosition();
-      if (!mounted) return;
-      setState(() => _me = LatLng(p.latitude, p.longitude));
-      if (center && _me != null) _map.move(_me!, 15);
-    } catch (_) {/* sin ubicación, no pasa nada */}
-  }
-
   void _fit() {
     for (final p in _pos.values) {
       if (p.valid && p.lat != 0) {
@@ -84,7 +62,6 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
     }
-    if (_me != null) _map.move(_me!, 13);
   }
 
   Future<void> _logout() async {
@@ -110,14 +87,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ));
       }
     }
-    if (_me != null) {
-      markers.add(Marker(
-        point: _me!,
-        width: 26,
-        height: 26,
-        child: _meDot(),
-      ));
-    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('Mapa'),
@@ -125,11 +94,6 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
           IconButton(onPressed: _logout, icon: const Icon(Icons.logout)),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _locate(center: true),
-        tooltip: 'Mi ubicación',
-        child: const Icon(Icons.my_location),
       ),
       body: Column(
         children: [
@@ -184,15 +148,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
-  Widget _meDot() => Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF2B7FFF),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 3),
-          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 3)],
-        ),
-      );
 
   Widget _pin(Device d, Pos p) {
     final label =

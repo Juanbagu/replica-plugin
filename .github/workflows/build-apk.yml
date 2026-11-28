@@ -36,7 +36,7 @@ jobs:
           cp -r /tmp/scaffold/android app/android
           MAN="app/android/app/src/main/AndroidManifest.xml"
           if ! grep -q 'android.permission.INTERNET' "$MAN"; then
-            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application#' "$MAN"
+            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$MAN"
           fi
 
       - name: Dependencias
