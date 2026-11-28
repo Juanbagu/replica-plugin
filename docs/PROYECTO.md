@@ -123,3 +123,21 @@ Sinotrack · tkstar, lkgps, at4 (a validar modelo por modelo en traccar.org/devi
 6. [ ] App **Flutter** (pantallas del boceto) → APK + web, conectada a la API de Traccar.
 7. [ ] **Panel de superusuario** (clientes, dispositivos, suscripciones, permisos).
 8. [ ] Fase 2: capa multi-tenant (aislamiento entre clientes), cobro automático, iOS/TestFlight, publicación en tiendas.
+
+## 12. Hallazgos de la prueba real (servidor demo, 28/11/2026)
+Entorno de prueba: `demo.traccar.org` (Traccar v6.17.0). Cuenta de prueba creada por API
+(`juanbagu.test@example.com`), AT4 (IMEI …983) dado de alta como dispositivo 102455.
+
+- **Comunicación OK de extremo a extremo**: el AT4 conectó, figura **online**, protocolo **gt06** confirmado (puerto 5023). Acceso por API y por sesión web verificados.
+- **Primera señal**: **GSM OK** (rssi 4, batería 3,9 V, cargando) pero **sin fix GPS** (`valid:false`, lat/long 0,0, fixTime 1980) → el equipo habla pero aún no ve satélites (interior/parado). Valida separar cobertura GPS y GSM.
+- **Mejora clave detectada**: sin fix GPS la posición llega como **0,0** (cae en el mar). La app **no** debe pintar 0,0: mostrar **última posición conocida** + "esperando señal GPS".
+- **Comandos disponibles**: `engineStop`, `engineResume`, `custom` → se puede cortar/reactivar motor desde app/panel.
+- **Geocoder desactivado** en el demo (`address:null`) → en nuestro servidor activar geocodificación para mostrar direcciones por calle.
+- **Seguridad (aviso del demo)**: tiene **registro abierto** (`registration:true`) y acepta `123456`. En el nuestro: registro cerrado, política de contraseñas, 2FA (TOTP), `limitCommands`/solo-lectura por usuario, auditoría, RGPD/UE.
+
+### Backlog de seguridad y mejoras (añadido tras la prueba)
+- [ ] App: no pintar posiciones `valid:false`; usar última conocida + aviso "sin señal GPS".
+- [ ] Servidor: registro cerrado, política de contraseñas, bloqueo por intentos, 2FA obligatorio para admin.
+- [ ] Permisos finos por usuario (no todos pueden cortar motor); auditoría de comandos/accesos.
+- [ ] Activar geocoder (direcciones), batería en % + estado de carga, encendido on/off en la ficha.
+- [ ] Panel admin: tablero de salud (offline / sin GPS / batería baja) y alta masiva por IMEI/CSV.
