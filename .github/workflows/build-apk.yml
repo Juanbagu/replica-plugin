@@ -43,6 +43,10 @@ jobs:
           if ! grep -q 'com.google.android.geo.API_KEY' "$MAN"; then
             sed -i "s#</application>#    <meta-data android:name=\"com.google.android.geo.API_KEY\" android:value=\"${GOOGLE_MAPS_API_KEY}\"/>\n    </application>#" "$MAN"
           fi
+          # Endurecimiento: sin copia de seguridad del token y sin tráfico HTTP en claro.
+          if ! grep -q 'android:allowBackup' "$MAN"; then
+            sed -i 's#<application #<application android:allowBackup="false" android:usesCleartextTraffic="false" #' "$MAN"
+          fi
 
       - name: Dependencias
         working-directory: app

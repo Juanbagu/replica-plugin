@@ -44,9 +44,10 @@ class _BootState extends State<_Boot> {
       auth = await _storage.read(key: 'auth');
     } catch (_) {}
     if (!mounted) return;
-    final next = (base != null && auth != null)
-        ? AppShell(api: Traccar(base, auth))
-        : const LoginScreen();
+    // Solo se reutiliza la sesión si el servidor guardado sigue en la lista
+    // permitida: cierra el uso de una sesión vieja de un servidor no autorizado.
+    final valido = base != null && auth != null && kAllowedServers.contains(base);
+    final next = valido ? AppShell(api: Traccar(base!, auth!)) : const LoginScreen();
     Navigator.pushReplacement(
         context, MaterialPageRoute(builder: (_) => next));
   }
