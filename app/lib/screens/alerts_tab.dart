@@ -1,40 +1,73 @@
 import 'package:flutter/material.dart';
+import '../traccar.dart';
 import '../models.dart';
 
-/// Alertas por baliza: eliges la baliza y marcas qué avisos quieres de ella.
+/// Alertas por baliza: eliges la baliza y activas los avisos que quieres de ella.
+/// Cada cambio se aplica en el servidor (notificación vinculada al equipo).
 class AlertsTab extends StatefulWidget {
+  final Traccar api;
   final List<Device> devices;
-  const AlertsTab({super.key, required this.devices});
+  const AlertsTab({super.key, required this.api, required this.devices});
   @override
   State<AlertsTab> createState() => _AlertsTabState();
 }
 
 class _AlertsTabState extends State<AlertsTab> {
-  static const _types = [
-    'Arranque (se pone en marcha)',
-    'Parada',
-    'Exceso de velocidad',
-    'Entra en geocerca',
-    'Sale de geocerca',
-    'Movimiento no autorizado',
-    'Batería baja',
-    'Sin cobertura (deja de reportar)',
-    'SOS / botón de pánico',
-    'En línea / fuera de línea',
-  ];
+  /// Tipo de Traccar -> texto para el usuario.
+  static const _types = <String, String>{
+    'deviceStarted': 'Arranque (se pone en marcha)',
+    'deviceStopped': 'Parada',
+    'deviceOverspeed': 'Exceso de velocidad',
+    'geofenceEnter': 'Entra en geocerca',
+    'geofenceExit': 'Sale de geocerca',
+    'deviceMoving': 'Movimiento no autorizado',
+    'alarm': 'Batería baja / alarmas del equipo',
+    'deviceOffline': 'Sin cobertura (deja de reportar)',
+    'deviceOnline': 'En línea',
+  };
 
   int? _devId;
-  // estado de avisos por dispositivo
-  final Map<int, List<bool>> _state = {};
+  bool _busy = false;
+  String? _err;
 
-  List<bool> _for(int id) =>
-      _state.putIfAbsent(id, () => List<bool>.generate(_types.length, (i) => i != 9));
+  /// Estado por dispositivo: tipo -> activo. Se inicializa desde el atributo del servidor.
+  final Map<int, Map<String, bool>> _state = {};
+
+  Map<String, bool> _for(Device d) {
+    return _state.putIfAbsent(d.id, () {
+      final saved = (d.attributes['alertas'] as String?) ?? '';
+      final on = saved.split(',').where((s) => s.isNotEmpty).toSet();
+      return {for (final t in _types.keys) t: on.contains(t)};
+    });
+  }
+
+  Future<void> _toggle(Device d, String type, bool v) async {
+    setState(() {
+      _busy = true;
+      _err = null;
+      _for(d)[type] = v;
+    });
+    try {
+      await widget.api.setDeviceNotification(d.id, type, v);
+      final activos = _for(d).entries.where((e) => e.value).map((e) => e.key).join(',');
+      await widget.api.saveDeviceAttributes(d, {'alertas': activos});
+      if (mounted) setState(() => _busy = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _for(d)[type] = !v; // revertir si el servidor no lo aceptó
+          _busy = false;
+          _err = '$e';
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final devs = widget.devices;
     _devId ??= devs.isNotEmpty ? devs.first.id : null;
-    final sel = _devId;
+    final sel = devs.where((d) => d.id == _devId).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Alertas'), automaticallyImplyLeading: false),
       body: devs.isEmpty
@@ -47,12 +80,12 @@ class _AlertsTabState extends State<AlertsTab> {
                   child: Padding(
                     padding: EdgeInsets.all(12),
                     child: Text(
-                        '🔔 Elige la baliza y marca qué notificaciones quieres de ella. Cada baliza guarda las suyas.'),
+                        '🔔 Elige la baliza y activa los avisos que quieres de ella. Cada baliza guarda los suyos en el servidor.'),
                   ),
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<int>(
-                  value: sel,
+                  value: _devId,
                   decoration: const InputDecoration(
                       labelText: 'Baliza', border: OutlineInputBorder()),
                   items: devs
@@ -62,17 +95,20 @@ class _AlertsTabState extends State<AlertsTab> {
                       .toList(),
                   onChanged: (v) => setState(() => _devId = v),
                 ),
+                if (_err != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text('No se pudo guardar: $_err',
+                        style: const TextStyle(color: Colors.red)),
+                  ),
                 const SizedBox(height: 8),
-                if (sel != null)
-                  ...List.generate(_types.length, (i) {
-                    final st = _for(sel);
-                    return SwitchListTile(
-                      dense: true,
-                      title: Text(_types[i]),
-                      value: st[i],
-                      onChanged: (v) => setState(() => st[i] = v),
-                    );
-                  }),
+                if (sel.isNotEmpty)
+                  ..._types.entries.map((e) => SwitchListTile(
+                        dense: true,
+                        title: Text(e.value),
+                        value: _for(sel.first)[e.key] ?? false,
+                        onChanged: _busy ? null : (v) => _toggle(sel.first, e.key, v),
+                      )),
               ],
             ),
     );

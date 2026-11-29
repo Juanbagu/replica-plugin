@@ -1,10 +1,15 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../traccar.dart';
 import '../models.dart';
 
 /// Ficha de instalación: dónde va oculta la baliza + datos del vehículo.
+/// Los datos se guardan en el servidor (atributos del equipo).
 class InstallScreen extends StatefulWidget {
+  final Traccar api;
   final Device device;
-  const InstallScreen({super.key, required this.device});
+  const InstallScreen({super.key, required this.api, required this.device});
   @override
   State<InstallScreen> createState() => _InstallScreenState();
 }
@@ -28,11 +33,69 @@ class _InstallScreenState extends State<InstallScreen> {
   String? _spot;
   String _color = '';
   DateTime? _fecha;
+  String _operacion = 'Flota Juan';
+  File? _foto;
+  bool _saving = false;
+  String? _msg;
+
   final _matricula = TextEditingController();
   final _cp = TextEditingController();
   final _op = TextEditingController();
   final _desc = TextEditingController();
-  String _operacion = 'Flota Juan';
+
+  @override
+  void initState() {
+    super.initState();
+    final a = widget.device.attributes;
+    _spot = a['instSpot'] as String?;
+    _color = (a['instColor'] as String?) ?? '';
+    final f = a['instFecha'] as String?;
+    _fecha = f == null ? null : DateTime.tryParse(f);
+    _operacion = (a['instOperacion'] as String?) ?? 'Flota Juan';
+    _matricula.text = (a['instMatricula'] as String?) ?? '';
+    _cp.text = (a['instCp'] as String?) ?? '';
+    _op.text = (a['instNombreOp'] as String?) ?? '';
+    _desc.text = (a['instDescripcion'] as String?) ?? '';
+  }
+
+  @override
+  void dispose() {
+    _matricula.dispose();
+    _cp.dispose();
+    _op.dispose();
+    _desc.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickPhoto() async {
+    final x = await ImagePicker().pickImage(
+        source: ImageSource.camera, imageQuality: 70, maxWidth: 1280);
+    if (x != null) setState(() => _foto = File(x.path));
+  }
+
+  Future<void> _save() async {
+    setState(() {
+      _saving = true;
+      _msg = null;
+    });
+    try {
+      await widget.api.saveDeviceAttributes(widget.device, {
+        'instSpot': _spot ?? '',
+        'instMatricula': _matricula.text.trim(),
+        'instCp': _cp.text.trim(),
+        'instColor': _color,
+        'instNombreOp': _op.text.trim(),
+        'instOperacion': _operacion,
+        'instFecha': _fecha?.toIso8601String() ?? '',
+        'instDescripcion': _desc.text.trim(),
+      });
+      if (mounted) setState(() => _msg = 'Ficha guardada en el servidor ✓');
+    } catch (e) {
+      if (mounted) setState(() => _msg = 'No se pudo guardar: $e');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,8 +134,7 @@ class _InstallScreenState extends State<InstallScreen> {
                                 color: const Color(0xFF2BA84A), width: 2),
                           ),
                           child: sel
-                              ? const Icon(Icons.check,
-                                  size: 16, color: Colors.white)
+                              ? const Icon(Icons.check, size: 16, color: Colors.white)
                               : null,
                         ),
                       ),
@@ -92,11 +154,20 @@ class _InstallScreenState extends State<InstallScreen> {
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Foto/cámara: próximamente'))),
+            onPressed: _pickPhoto,
             icon: const Icon(Icons.photo_camera_outlined),
-            label: const Text('Añadir foto de la instalación'),
+            label: Text(_foto == null
+                ? 'Añadir foto de la instalación'
+                : 'Cambiar foto (guardada en este móvil)'),
           ),
+          if (_foto != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.file(_foto!, height: 160, fit: BoxFit.cover),
+              ),
+            ),
           const SizedBox(height: 12),
           TextField(
             controller: _matricula,
@@ -110,8 +181,7 @@ class _InstallScreenState extends State<InstallScreen> {
             keyboardType: TextInputType.number,
             maxLength: 6,
             decoration: const InputDecoration(
-                labelText: 'C.P. (hasta 6 cifras)',
-                border: OutlineInputBorder()),
+                labelText: 'C.P. (hasta 6 cifras)', border: OutlineInputBorder()),
           ),
           _colorPicker(),
           const SizedBox(height: 10),
@@ -145,7 +215,7 @@ class _InstallScreenState extends State<InstallScreen> {
             onTap: () async {
               final d = await showDatePicker(
                   context: context,
-                  initialDate: DateTime.now(),
+                  initialDate: _fecha ?? DateTime.now(),
                   firstDate: DateTime(2020),
                   lastDate: DateTime(2035));
               if (d != null) setState(() => _fecha = d);
@@ -160,10 +230,17 @@ class _InstallScreenState extends State<InstallScreen> {
           ),
           const SizedBox(height: 14),
           FilledButton(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Ficha de instalación guardada'))),
-            child: const Text('Guardar ficha de instalación'),
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Text('Guardar ficha de instalación'),
           ),
+          if (_msg != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(_msg!, textAlign: TextAlign.center),
+            ),
         ],
       ),
     );
@@ -222,35 +299,27 @@ class _CarPainter extends CustomPainter {
     final glass = Paint()..color = const Color(0xFFBFE3CC);
     final wheel = Paint()..color = const Color(0xFF8A988D);
     final w = size.width, h = size.height;
-    // ruedas
     for (final dy in [0.17, 0.72]) {
       canvas.drawRRect(
           RRect.fromRectAndRadius(
-              Rect.fromLTWH(w * 0.06, h * dy, w * 0.07, h * 0.1),
-              const Radius.circular(4)),
+              Rect.fromLTWH(w * 0.06, h * dy, w * 0.07, h * 0.1), const Radius.circular(4)),
           wheel);
       canvas.drawRRect(
           RRect.fromRectAndRadius(
-              Rect.fromLTWH(w * 0.87, h * dy, w * 0.07, h * 0.1),
-              const Radius.circular(4)),
+              Rect.fromLTWH(w * 0.87, h * dy, w * 0.07, h * 0.1), const Radius.circular(4)),
           wheel);
     }
-    // carrocería
     final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.18, h * 0.04, w * 0.64, h * 0.92),
-        Radius.circular(w * 0.2));
+        Rect.fromLTWH(w * 0.18, h * 0.04, w * 0.64, h * 0.92), Radius.circular(w * 0.2));
     canvas.drawRRect(rect, body);
     canvas.drawRRect(rect, line);
-    // lunas
     canvas.drawRRect(
         RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.28, h * 0.12, w * 0.44, h * 0.09),
-            const Radius.circular(8)),
+            Rect.fromLTWH(w * 0.28, h * 0.12, w * 0.44, h * 0.09), const Radius.circular(8)),
         glass);
     canvas.drawRRect(
         RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.28, h * 0.78, w * 0.44, h * 0.09),
-            const Radius.circular(8)),
+            Rect.fromLTWH(w * 0.28, h * 0.78, w * 0.44, h * 0.09), const Radius.circular(8)),
         glass);
   }
 

@@ -13,6 +13,7 @@ class TechSheetScreen extends StatefulWidget {
 
 class _TechSheetScreenState extends State<TechSheetScreen> {
   Pos? _p;
+  String? _busyCmd;
 
   @override
   void initState() {
@@ -39,6 +40,24 @@ class _TechSheetScreenState extends State<TechSheetScreen> {
     'Reiniciar equipo': 'RESET#',
   };
 
+  Future<void> _send(String label, String data) async {
+    setState(() => _busyCmd = label);
+    try {
+      await widget.api.sendCommand(widget.device.id, data);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Enviado: $label ($data). Confirma en el equipo.')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('No se pudo enviar: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _busyCmd = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = widget.device;
@@ -64,8 +83,10 @@ class _TechSheetScreenState extends State<TechSheetScreen> {
           _card('Identificación', [
             _kv('Nombre', d.name.isEmpty ? '—' : d.name),
             _kv('IMEI', d.uniqueId),
-            _kv('Operación', 'Flota Juan'),
-            _kv('Email asociado', 'operador@geofleet.app'),
+            _kv('Matrícula', (d.attributes['instMatricula'] as String?)?.isNotEmpty == true
+                ? d.attributes['instMatricula'] as String
+                : '—'),
+            _kv('Operación', (d.attributes['instOperacion'] as String?) ?? '—'),
           ]),
           _card('Estado en vivo', [
             _kv('Conexión', d.status == 'online' ? 'En línea' : 'Sin conexión'),
@@ -75,14 +96,11 @@ class _TechSheetScreenState extends State<TechSheetScreen> {
             _kv('Última señal', p?.serverTime ?? '—'),
           ]),
           _card('Configuración actual', [
-            _kv('Intervalo de refresco', '30 s'),
-            _kv('APN', 'movistar.es'),
-            _kvLong('Servidor al que emite', '${widget.api.base.replaceAll('https://', '')}'),
-            _kv('Puerto', '5023'),
+            _kvLong('Servidor al que emite', widget.api.base.replaceAll('https://', '')),
             _kv('Protocolo', p?.attr['protocol']?.toString() ?? 'GT06'),
           ]),
-          _card('Comandos rápidos (SMS)', [
-            const Text('Elige la acción y copia el mensaje exacto.',
+          _card('Comandos rápidos', [
+            const Text('Se envían al equipo a través del servidor. Pulsa el botón para enviar; el icono copia el texto.',
                 style: TextStyle(fontSize: 12, color: Colors.grey)),
             const SizedBox(height: 4),
             ..._cmds.entries.map((e) => ListTile(
@@ -92,13 +110,30 @@ class _TechSheetScreenState extends State<TechSheetScreen> {
                   subtitle: Text(e.value,
                       style: const TextStyle(
                           fontFamily: 'monospace', color: Color(0xFF2BA84A))),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.copy, size: 18),
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: e.value));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Copiado: ${e.value}')));
-                    },
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Copiar',
+                        icon: const Icon(Icons.copy, size: 18),
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: e.value));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Copiado: ${e.value}')));
+                        },
+                      ),
+                      FilledButton.tonal(
+                        onPressed: _busyCmd != null
+                            ? null
+                            : () => _send(e.key, e.value),
+                        child: _busyCmd == e.key
+                            ? const SizedBox(
+                                height: 14,
+                                width: 14,
+                                child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Text('Enviar'),
+                      ),
+                    ],
                   ),
                 )),
           ]),

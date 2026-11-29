@@ -74,7 +74,7 @@ class DevicesTab extends StatelessWidget {
                     dest = HistoryScreen(api: api, device: d);
                     break;
                   case 'instalacion':
-                    dest = InstallScreen(device: d);
+                    dest = InstallScreen(api: api, device: d);
                     break;
                   case 'ficha':
                     dest = TechSheetScreen(api: api, device: d);

@@ -1,4 +1,4 @@
-/// Modelos de datos de Traccar (dispositivo y posición).
+/// Modelos de datos de Traccar (dispositivo, posición y usuario).
 
 class Device {
   final int id;
@@ -7,6 +7,10 @@ class Device {
   final String status; // online / offline / unknown
   final int? positionId;
   final String? lastUpdate;
+  /// Atributos guardados en Traccar (instalación, alertas, etc.).
+  final Map<String, dynamic> attributes;
+  /// Objeto completo tal como lo devuelve Traccar (necesario para PUT).
+  final Map<String, dynamic> raw;
 
   Device({
     required this.id,
@@ -15,6 +19,8 @@ class Device {
     required this.status,
     this.positionId,
     this.lastUpdate,
+    this.attributes = const {},
+    this.raw = const {},
   });
 
   factory Device.fromJson(Map<String, dynamic> j) => Device(
@@ -24,6 +30,8 @@ class Device {
         status: (j['status'] ?? 'unknown') as String,
         positionId: j['positionId'] as int?,
         lastUpdate: j['lastUpdate'] as String?,
+        attributes: (j['attributes'] as Map?)?.cast<String, dynamic>() ?? {},
+        raw: j,
       );
 }
 
@@ -62,4 +70,28 @@ class Pos {
   double get kmh => speedKn * 1.852; // nudos -> km/h
   int? get sats => attr['sat'] is int ? attr['sat'] as int : null;
   bool get motion => attr['motion'] == true;
+}
+
+class AppUser {
+  final int id;
+  final String name;
+  final String email;
+  final bool admin;
+  final bool readonly;
+
+  AppUser({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.admin,
+    required this.readonly,
+  });
+
+  factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
+        id: j['id'] as int,
+        name: (j['name'] ?? '') as String,
+        email: (j['email'] ?? '') as String,
+        admin: (j['administrator'] ?? false) as bool,
+        readonly: (j['readonly'] ?? false) as bool,
+      );
 }

@@ -78,8 +78,8 @@ class _AppShellState extends State<AppShell> {
           pos: pos,
           visible: visible,
           onToggle: toggleVisible),
-      AlertsTab(devices: devices),
-      PanelTab(devices: devices),
+      AlertsTab(api: widget.api, devices: devices),
+      PanelTab(api: widget.api, devices: devices),
       const SettingsTab(),
     ];
     return Scaffold(

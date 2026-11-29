@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../models.dart';
 
 class MapTab extends StatefulWidget {
@@ -20,6 +21,20 @@ class MapTab extends StatefulWidget {
 
 class _MapTabState extends State<MapTab> {
   GoogleMapController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _askLocation();
+  }
+
+  /// Pide el permiso de ubicación para el punto azul "Tú". Si se niega, la app sigue igual.
+  Future<void> _askLocation() async {
+    try {
+      final st = await Permission.locationWhenInUse.status;
+      if (!st.isGranted) await Permission.locationWhenInUse.request();
+    } catch (_) {}
+  }
 
   Set<Marker> _markers() {
     final set = <Marker>{};

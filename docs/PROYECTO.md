@@ -191,5 +191,26 @@ La web (`app/web`) compila y está preparada. Falta:
 - [ ] Probar en **Safari (iPhone)**: login, mapa, equipos; y **Añadir a pantalla de inicio** (PWA).
 - [ ] Mismo origen ya resuelto (Caddy: `/api` → Traccar, resto → web) → sin problemas de CORS.
 
-## 15. Estado de la APK frente al boceto (auditoría)
-Ver la tabla actualizada en el histórico de commits; se actualiza en cada entrega.
+## 15. Estado de la APK frente al boceto (auditoría, v0.4)
+| Función del boceto | Estado en la APK |
+|---|---|
+| Login + mapa con balizas (Google Maps) | ✅ real |
+| Ver/ocultar baliza en el mapa (ojo) | ✅ real |
+| Mi ubicación (punto azul "Tú") | ✅ permiso pedido; punto azul de Google Maps |
+| Detalle: cobertura GPS/GSM, velocidad, batería | ✅ real |
+| "Cómo llegar" a Google Maps | ✅ real |
+| Frecuencia del recorrido (TIMER) | ✅ envía el comando al servidor |
+| Historial: día/mes/año + horas (España) | ✅ real |
+| Historial: paradas con duración y enlace a Google Maps | ✅ real |
+| Instalación: esquema, datos, guardar | ✅ guarda en el servidor (atributos) |
+| Instalación: foto | ✅ cámara (la foto queda en el móvil, no se sube) |
+| Ficha técnica + comandos (enviar) | ✅ envía al servidor |
+| Alertas por baliza | ✅ notificación vinculada al equipo en el servidor |
+| Panel: usuarios reales y alta de subusuario (final/gestor) | ✅ real (requiere cuenta administradora) |
+| Asignar balizas al subusuario | ✅ real |
+| Geocercas circulares | ✅ crear y vincular |
+| Compartir: enlace temporal | ⏳ PENDIENTE (requiere backend propio con dominio) |
+| 2FA y cambio de contraseña | ⏳ PENDIENTE |
+| Proveedor de mapa (OSM / Google) | ⏳ solo Google en Android |
+| Geocercas poligonales, dibujar en mapa | ⏳ PENDIENTE |
+| Web para iPhone | ⏳ ver sección 14 |

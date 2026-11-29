@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../traccar.dart';
 import '../models.dart';
 import 'history_screen.dart';
 import 'install_screen.dart';
 import 'tech_sheet_screen.dart';
-import 'share_screen.dart';
+import 'geofence_screen.dart';
 
 class DeviceScreen extends StatefulWidget {
   final Traccar api;
@@ -20,6 +21,14 @@ class _DeviceScreenState extends State<DeviceScreen> {
   String? _err;
   Timer? _timer;
   String _freq = '30 s';
+  bool _sending = false;
+
+  static const _freqCmd = {
+    '10 s': 'TIMER,10#',
+    '30 s': 'TIMER,30#',
+    '1 min': 'TIMER,60#',
+    '5 min': 'TIMER,300#',
+  };
 
   @override
   void initState() {
@@ -43,33 +52,59 @@ class _DeviceScreenState extends State<DeviceScreen> {
     }
   }
 
+  Future<void> _applyFreq() async {
+    setState(() => _sending = true);
+    try {
+      await widget.api.sendCommand(widget.device.id, _freqCmd[_freq]!);
+      await widget.api.saveDeviceAttributes(widget.device, {'frecuencia': _freq});
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Frecuencia $_freq enviada (${_freqCmd[_freq]})')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('No se pudo enviar: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  /// Abre Google Maps con navegación hasta la última posición válida del equipo.
+  Future<void> _navigate() async {
+    final p = _p;
+    if (p == null || !p.valid || p.lat == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Sin posición GPS válida todavía; no se puede guiar.')));
+      return;
+    }
+    final uri = Uri.parse(
+        'https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = widget.device;
     final p = _p;
-    const freqCmd = {
-      '10 s': 'TIMER,10#',
-      '30 s': 'TIMER,30#',
-      '1 min': 'TIMER,60#',
-      '5 min': 'TIMER,300#',
-    };
+    final matricula = (d.attributes['instMatricula'] as String?) ?? '';
+    final title = matricula.isNotEmpty ? matricula : (d.name.isEmpty ? d.uniqueId : d.name);
     return Scaffold(
-      appBar: AppBar(title: Text(d.name.isEmpty ? d.uniqueId : d.name)),
+      appBar: AppBar(title: Text(title)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Cobertura GPS / GSM por separado
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Cobertura',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text('Cobertura', style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   Text('GPS: ${p == null ? '—' : (p.valid ? '${p.sats ?? '?'} satélites' : 'sin señal GPS')}'),
-                  Text('GSM: ${p?.attr['rssi'] != null ? 'señal ${p!.attr['rssi']}' : (d.status == 'online' ? 'en línea' : '—')}'),
+                  Text('GSM: ${p?.attr['rssi'] != null ? 'señal ${p!.attr['rssi']}' : (d.status == 'online' ? 'en línea' : 'sin cobertura')}'),
                 ],
               ),
             ),
@@ -82,13 +117,17 @@ class _DeviceScreenState extends State<DeviceScreen> {
           _row('Coordenadas',
               (p != null && p.valid) ? '${p.lat.toStringAsFixed(5)}, ${p.lon.toStringAsFixed(5)}' : 'esperando GPS'),
           const SizedBox(height: 12),
-          // Frecuencia del recorrido
-          const Text('Frecuencia del recorrido',
-              style: TextStyle(fontWeight: FontWeight.bold)),
+          FilledButton.icon(
+            onPressed: _navigate,
+            icon: const Icon(Icons.navigation_outlined),
+            label: const Text('Cómo llegar · Google Maps'),
+          ),
+          const SizedBox(height: 16),
+          const Text('Frecuencia del recorrido', style: TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
-            children: freqCmd.keys
+            children: _freqCmd.keys
                 .map((k) => ChoiceChip(
                       label: Text(k),
                       selected: _freq == k,
@@ -97,11 +136,13 @@ class _DeviceScreenState extends State<DeviceScreen> {
                 .toList(),
           ),
           Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text('Se enviaría: ${freqCmd[_freq]}',
-                style: const TextStyle(color: Color(0xFF2BA84A))),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: FilledButton.tonal(
+              onPressed: _sending ? null : _applyFreq,
+              child: Text('Aplicar: ${_freqCmd[_freq]}'),
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => HistoryScreen(api: widget.api, device: d))),
@@ -111,7 +152,7 @@ class _DeviceScreenState extends State<DeviceScreen> {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => InstallScreen(device: d))),
+                MaterialPageRoute(builder: (_) => InstallScreen(api: widget.api, device: d))),
             icon: const Icon(Icons.build_outlined),
             label: const Text('Instalación (ficha del coche)'),
           ),
@@ -120,14 +161,14 @@ class _DeviceScreenState extends State<DeviceScreen> {
             onPressed: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => TechSheetScreen(api: widget.api, device: d))),
             icon: const Icon(Icons.info_outline),
-            label: const Text('Ficha técnica y estado'),
+            label: const Text('Ficha técnica, estado y comandos'),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => ShareScreen(devices: [d]))),
-            icon: const Icon(Icons.link),
-            label: const Text('Compartir (enlace temporal)'),
+                MaterialPageRoute(builder: (_) => GeofenceScreen(api: widget.api, device: d, position: p))),
+            icon: const Icon(Icons.radio_button_unchecked),
+            label: const Text('Geocercas'),
           ),
           if (_err != null)
             Padding(
