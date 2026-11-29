@@ -4,7 +4,7 @@ import 'traccar.dart';
 import 'app_shell.dart';
 import 'screens/auth_screen.dart';
 import 'screens/traccar_setup_screen.dart';
-import 'screens/pending_access_screen.dart';
+import 'screens/user_map_screen.dart';
 
 /// Puerta de entrada: con UN solo login de Supabase, la app decide a dónde entrar.
 /// - Sin sesión → acceso de Supabase.
@@ -57,7 +57,7 @@ class _RootGateState extends State<RootGate> {
           next = const TraccarSetupScreen();
         }
       } else {
-        next = const PendingAccessScreen();
+        next = const UserMapScreen();
       }
     }
     if (!mounted) return;
