@@ -5,8 +5,9 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../models.dart';
 
-/// Mapa en vivo reutilizable: cochecito orientado al rumbo y estela del track.
-/// Lo usan tanto el mapa del superadmin como la vista de los usuarios.
+/// Mapa en vivo reutilizable: cochecito dinámico orientado al rumbo y estela del
+/// track. El coche se dibuja a tamaño real (según la densidad de pantalla) y
+/// cambia de tamaño con el zoom: grande al alejar, pequeño al acercar.
 class LiveMapView extends StatefulWidget {
   final List<Device> devices;
   final Map<int, Pos> pos;
@@ -25,22 +26,63 @@ class LiveMapView extends StatefulWidget {
 
 class _LiveMapViewState extends State<LiveMapView> {
   GoogleMapController? _controller;
-  BitmapDescriptor? _carIcon;
   final Map<int, List<LatLng>> _trails = {};
   static const _maxTrail = 1000;
+
+  double _dpr = 2.5;
+  double _zoom = 5;
+  final Map<int, BitmapDescriptor> _carCache = {}; // tamaño lógico -> icono
+  BitmapDescriptor? _car;
+  int? _building;
 
   @override
   void initState() {
     super.initState();
     _askLocation();
-    _buildCarIcon();
     _appendTrails();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _dpr = MediaQuery.of(context).devicePixelRatio;
+    _ensureCar();
   }
 
   @override
   void didUpdateWidget(covariant LiveMapView old) {
     super.didUpdateWidget(old);
     _appendTrails();
+  }
+
+  // Tamaño lógico del coche según el zoom (grande al alejar, pequeño al acercar),
+  // redondeado a múltiplos de 6 para no regenerar el icono a cada micro-movimiento.
+  int _sizeForZoom(double z) {
+    final s = (74 - (z - 6) * 4).clamp(30.0, 74.0);
+    return (s / 6).round() * 6;
+  }
+
+  Future<void> _ensureCar() async {
+    final size = _sizeForZoom(_zoom);
+    if (_carCache.containsKey(size)) {
+      if (_car != _carCache[size] && mounted) {
+        setState(() => _car = _carCache[size]);
+      }
+      return;
+    }
+    if (_building == size) return;
+    _building = size;
+    final icon = await _buildCar(size * _dpr);
+    _carCache[size] = icon;
+    _building = null;
+    if (!mounted) return;
+    if (_sizeForZoom(_zoom) == size) setState(() => _car = icon);
+  }
+
+  void _onCamera(CameraPosition c) {
+    _zoom = c.zoom;
+    final size = _sizeForZoom(_zoom);
+    if (!_carCache.containsKey(size) || _car != _carCache[size]) _ensureCar();
   }
 
   void _appendTrails() {
@@ -78,39 +120,46 @@ class _LiveMapViewState extends State<LiveMapView> {
     return (deg + 360) % 360;
   }
 
-  Future<void> _buildCarIcon() async {
-    const s = 72.0;
+  /// Dibuja un coche (vista cenital) apuntando al norte, de lado [px] píxeles.
+  Future<BitmapDescriptor> _buildCar(double px) async {
     final rec = ui.PictureRecorder();
     final canvas = Canvas(rec);
-    final body = Paint()..color = const Color(0xFF2BA84A);
-    final glass = Paint()..color = const Color(0xFFCDEBD9);
+    final s = px;
+    final body = Paint()..color = const Color(0xFF1E9E54);
+    final glass = Paint()..color = const Color(0xFFD7F0E2);
     final outline = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
+      ..strokeWidth = s * 0.05;
+    // carrocería
     final rr = RRect.fromRectAndRadius(
-        const Rect.fromLTWH(20, 8, 32, 56), const Radius.circular(11));
+        Rect.fromLTWH(s * 0.27, s * 0.17, s * 0.46, s * 0.74),
+        Radius.circular(s * 0.15));
     canvas.drawRRect(rr, body);
     canvas.drawRRect(rr, outline);
+    // lunas
     canvas.drawRRect(
         RRect.fromRectAndRadius(
-            const Rect.fromLTWH(24, 15, 24, 11), const Radius.circular(4)),
+            Rect.fromLTWH(s * 0.31, s * 0.24, s * 0.38, s * 0.15),
+            Radius.circular(s * 0.05)),
         glass);
     canvas.drawRRect(
         RRect.fromRectAndRadius(
-            const Rect.fromLTWH(24, 40, 24, 11), const Radius.circular(4)),
+            Rect.fromLTWH(s * 0.31, s * 0.62, s * 0.38, s * 0.15),
+            Radius.circular(s * 0.05)),
         glass);
-    final nose = Paint()..color = const Color(0xFF12663C);
+    // morro: triángulo marcado que señala el sentido de la marcha
+    final nose = Paint()..color = const Color(0xFF0E5E33);
     final path = Path()
-      ..moveTo(36, 1)
-      ..lineTo(29, 11)
-      ..lineTo(43, 11)
+      ..moveTo(s * 0.5, s * 0.01)
+      ..lineTo(s * 0.30, s * 0.19)
+      ..lineTo(s * 0.70, s * 0.19)
       ..close();
     canvas.drawPath(path, nose);
-    final img = await rec.endRecording().toImage(s.toInt(), s.toInt());
+    final img =
+        await rec.endRecording().toImage(px.round(), px.round());
     final data = await img.toByteData(format: ui.ImageByteFormat.png);
-    if (!mounted || data == null) return;
-    setState(() => _carIcon = BitmapDescriptor.fromBytes(data.buffer.asUint8List()));
+    return BitmapDescriptor.fromBytes(data!.buffer.asUint8List());
   }
 
   Future<void> _askLocation() async {
@@ -134,10 +183,10 @@ class _LiveMapViewState extends State<LiveMapView> {
       set.add(Marker(
         markerId: MarkerId('d${d.id}'),
         position: LatLng(p.lat, p.lon),
-        icon: _carIcon ??
+        icon: _car ??
             BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
         rotation: rot,
-        flat: _carIcon != null,
+        flat: _car != null,
         anchor: const Offset(0.5, 0.5),
         infoWindow: InfoWindow(
           title: d.name.isEmpty ? d.uniqueId : d.name,
@@ -159,7 +208,7 @@ class _LiveMapViewState extends State<LiveMapView> {
           polylineId: PolylineId('t${d.id}'),
           points: List<LatLng>.from(trail),
           width: 5,
-          color: const Color(0xFF2BA84A),
+          color: const Color(0xFF1E9E54),
         ));
       }
     }
@@ -193,6 +242,7 @@ class _LiveMapViewState extends State<LiveMapView> {
           myLocationButtonEnabled: true,
           zoomControlsEnabled: true,
           onMapCreated: (c) => _controller = c,
+          onCameraMove: _onCamera,
         ),
         if (widget.err != null)
           Positioned(
