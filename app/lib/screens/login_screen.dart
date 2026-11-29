@@ -3,6 +3,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../traccar.dart';
 import '../app_shell.dart';
 
+/// Servidores permitidos. El login NO deja escribir una dirección libre: así una
+/// web falsa no puede pedirle la contraseña al usuario. Para producción, dejar
+/// aquí solo el servidor propio (con dominio y https) cuando esté desplegado.
+const List<String> kAllowedServers = [
+  'https://demo.traccar.org',
+];
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
   @override
@@ -10,7 +17,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _base = TextEditingController(text: 'https://demo.traccar.org');
+  String _base = kAllowedServers.first;
   final _email = TextEditingController();
   final _pass = TextEditingController();
   final _storage = const FlutterSecureStorage();
@@ -23,7 +30,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _err = null;
     });
     try {
-      final base = _base.text.trim();
+      final base = _base;
       final api = await Traccar.login(base, _email.text.trim(), _pass.text);
       if (api == null) {
         setState(() {
@@ -65,11 +72,26 @@ class _LoginScreenState extends State<LoginScreen> {
                 const Text('Rastreo GPS · piloto',
                     style: TextStyle(color: Colors.grey)),
                 const SizedBox(height: 24),
-                TextField(
-                    controller: _base,
+                if (kAllowedServers.length > 1)
+                  DropdownButtonFormField<String>(
+                    value: _base,
                     decoration: const InputDecoration(
                         labelText: 'Servidor',
-                        border: OutlineInputBorder())),
+                        border: OutlineInputBorder()),
+                    items: [
+                      for (final s in kAllowedServers)
+                        DropdownMenuItem(value: s, child: Text(s)),
+                    ],
+                    onChanged: (v) => setState(() => _base = v ?? _base),
+                  )
+                else
+                  TextFormField(
+                    initialValue: _base,
+                    enabled: false,
+                    decoration: const InputDecoration(
+                        labelText: 'Servidor',
+                        border: OutlineInputBorder()),
+                  ),
                 const SizedBox(height: 12),
                 TextField(
                     controller: _email,
