@@ -26,24 +26,31 @@ class Stop {
 DateTime _time(Pos p) =>
     DateTime.parse(p.serverTime ?? p.fixTime ?? '1970-01-01T00:00:00Z');
 
-bool _still(Pos p) => !p.motion && p.kmh < 2;
-
-/// Paradas: tramos seguidos sin movimiento que duran al menos [minStop].
-List<Stop> detectStops(List<Pos> ps, {Duration minStop = const Duration(minutes: 2)}) {
+/// Paradas por posición: la baliza se queda dentro de [radiusM] metros durante
+/// al menos [minStop]. Se basa en dónde está, no en la velocidad ni en el flag
+/// de movimiento (un coche parado da "velocidad fantasma" y el flag es ruidoso),
+/// así que detecta la parada aunque el equipo siga reportando con jitter de GPS.
+List<Stop> detectStops(List<Pos> ps,
+    {Duration minStop = const Duration(minutes: 2), double radiusM = 70}) {
   final out = <Stop>[];
   var i = 0;
   while (i < ps.length) {
-    if (!_still(ps[i])) {
-      i++;
-      continue;
-    }
+    final anchor = LatLng(ps[i].lat, ps[i].lon);
     var j = i;
-    while (j + 1 < ps.length && _still(ps[j + 1])) {
+    // Agrupa los puntos siguientes que no se alejan más de radiusM del inicio.
+    while (j + 1 < ps.length &&
+        haversineKm(anchor, LatLng(ps[j + 1].lat, ps[j + 1].lon)) * 1000 <= radiusM) {
       j++;
     }
-    final s = Stop(LatLng(ps[i].lat, ps[i].lon), _time(ps[i]), _time(ps[j]));
-    if (s.dur >= minStop) out.add(s);
-    i = j + 1;
+    if (j > i) {
+      final s = Stop(anchor, _time(ps[i]), _time(ps[j]));
+      if (s.dur >= minStop) {
+        out.add(s);
+        i = j + 1;
+        continue;
+      }
+    }
+    i++;
   }
   return out;
 }
