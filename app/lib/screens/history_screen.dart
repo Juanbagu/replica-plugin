@@ -51,7 +51,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    final now = toMadrid(DateTime.now().toUtc()); // "hoy" en hora de España, no la del móvil
     _from = DateTime(now.year, now.month, now.day, 0, 0);
     _to = DateTime(now.year, now.month, now.day, now.hour, now.minute);
     _load();
