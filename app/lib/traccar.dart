@@ -92,6 +92,19 @@ class Traccar {
     return out;
   }
 
+  /// Cambia el nombre visible del dispositivo al que elija el usuario.
+  /// Relee el equipo antes de guardar para no pisar otros cambios. Traccar
+  /// exige enviar el objeto completo en el PUT.
+  Future<void> renameDevice(Device d, String name) async {
+    final current = await _get(_u('/api/devices/${d.id}'), headers: _h);
+    final obj = Map<String, dynamic>.from(
+        _decode(current, 'Error al leer el equipo') as Map);
+    obj['name'] = name;
+    final r = await _put(_u('/api/devices/${d.id}'),
+        headers: _json, body: jsonEncode(obj));
+    _decode(r, 'Error al cambiar el nombre');
+  }
+
   /// Guarda atributos del dispositivo (instalación, alertas...). Traccar exige el objeto completo.
   Future<void> saveDeviceAttributes(Device d, Map<String, dynamic> extra) async {
     final current = await _get(_u('/api/devices/${d.id}'), headers: _h);

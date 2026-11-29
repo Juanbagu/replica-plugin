@@ -23,6 +23,8 @@ class _DeviceScreenState extends State<DeviceScreen> {
   Timer? _timer;
   String _freq = '30 s';
   bool _sending = false;
+  late String _name; // nombre editable por el usuario
+  bool _renaming = false;
 
   static const _freqCmd = {
     '10 s': 'TIMER,10#',
@@ -34,8 +36,48 @@ class _DeviceScreenState extends State<DeviceScreen> {
   @override
   void initState() {
     super.initState();
+    _name = widget.device.name;
     _load();
     _timer = Timer.periodic(const Duration(seconds: 15), (_) => _load());
+  }
+
+  /// Deja que el usuario ponga al equipo el nombre que quiera.
+  Future<void> _rename() async {
+    final controller = TextEditingController(text: _name);
+    final nuevo = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Nombre del equipo'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+              labelText: 'Nombre', border: OutlineInputBorder()),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, controller.text),
+              child: const Text('Guardar')),
+        ],
+      ),
+    );
+    final name = nuevo?.trim();
+    if (name == null || name.isEmpty || name == _name || _renaming) return;
+    setState(() => _renaming = true);
+    try {
+      await widget.api.renameDevice(widget.device, name);
+      if (mounted) setState(() => _name = name);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('No se pudo cambiar el nombre: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _renaming = false);
+    }
   }
 
   @override
@@ -89,10 +131,23 @@ class _DeviceScreenState extends State<DeviceScreen> {
   Widget build(BuildContext context) {
     final d = widget.device;
     final p = _p;
-    final matricula = (d.attributes['instMatricula'] as String?) ?? '';
-    final title = matricula.isNotEmpty ? matricula : (d.name.isEmpty ? d.uniqueId : d.name);
+    final title = _name.isEmpty ? d.uniqueId : _name;
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          IconButton(
+            tooltip: 'Cambiar nombre',
+            icon: _renaming
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.edit_outlined),
+            onPressed: _renaming ? null : _rename,
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
