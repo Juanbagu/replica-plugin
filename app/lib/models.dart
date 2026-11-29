@@ -34,6 +34,7 @@ class Pos {
   final double lat;
   final double lon;
   final double speedKn; // Traccar entrega la velocidad en nudos
+  final double course; // rumbo en grados (0-360), hacia dónde apunta el equipo
   final bool valid; // true solo con fix GPS real
   final String? fixTime;
   final String? serverTime;
@@ -44,6 +45,7 @@ class Pos {
     required this.lat,
     required this.lon,
     required this.speedKn,
+    this.course = 0,
     required this.valid,
     this.fixTime,
     this.serverTime,
@@ -55,6 +57,7 @@ class Pos {
         lat: (j['latitude'] as num).toDouble(),
         lon: (j['longitude'] as num).toDouble(),
         speedKn: (j['speed'] as num?)?.toDouble() ?? 0,
+        course: (j['course'] as num?)?.toDouble() ?? 0,
         valid: (j['valid'] as bool?) ?? false,
         fixTime: j['fixTime'] as String?,
         serverTime: j['serverTime'] as String?,
