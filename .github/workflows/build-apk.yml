@@ -53,12 +53,7 @@ jobs:
             sed -i 's#compileOptions {#compileOptions {\n        coreLibraryDesugaringEnabled true#' "$GRADLE"
           fi
           if ! grep -q 'desugar_jdk_libs' "$GRADLE"; then
-            cat >> "$GRADLE" <<'EOF'
-
-dependencies {
-    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
-}
-EOF
+            printf '\ndependencies {\n    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.0.4"\n}\n' >> "$GRADLE"
           fi
           echo "----- AndroidManifest.xml -----"; cat "$MAN"
           echo "----- app/build.gradle -----"; cat "$GRADLE"
