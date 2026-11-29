@@ -221,8 +221,8 @@ La web (`app/web`) compila y está preparada. Falta:
 Orden de trabajo: primero instalar skills, después arreglar en este orden.
 
 ### Debe arreglarse
-- [ ] 1. Login acepta `http://` → rechazar todo lo que no sea `https://`.
-- [ ] 2. Contraseña guardada en el móvil (Basic auth) → guardar token de sesión de Traccar.
+- [x] 1. (hecho v0.5) Login acepta `http://` → rechazar todo lo que no sea `https://`.
+- [x] 2. (hecho v0.5) Contraseña guardada en el móvil (Basic auth) → guardar token de sesión de Traccar.
 - [ ] 3. Peticiones sin tiempo límite → `timeout` de 15 s en un solo sitio.
 - [ ] 4. "Hoy" usa la hora del móvil → usar `toMadrid(DateTime.now().toUtc())`.
 - [ ] 5. Refresco pide una posición por equipo → una sola llamada `GET /api/positions`.
