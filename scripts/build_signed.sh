@@ -18,6 +18,7 @@ rm -rf android && cp -r /tmp/gfsc/android android
 
 MAN=android/app/src/main/AndroidManifest.xml
 grep -q 'android.permission.INTERNET' "$MAN" || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application#' "$MAN"
+grep -q 'allowBackup' "$MAN" || sed -i 's#<application#<application android:allowBackup="false" android:usesCleartextTraffic="false"#' "$MAN"
 grep -q 'com.google.android.geo.API_KEY' "$MAN" || sed -i "s#</application>#    <meta-data android:name=\"com.google.android.geo.API_KEY\" android:value=\"${KEY}\"/>\n    </application>#" "$MAN"
 
 flutter pub get >/dev/null

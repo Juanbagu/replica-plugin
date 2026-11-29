@@ -32,8 +32,8 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
   }
 
   Future<void> _save() async {
-    if (_email.text.trim().isEmpty || _pass.text.length < 6) {
-      setState(() => _err = 'Pon un email y una contraseña de al menos 6 caracteres.');
+    if (_email.text.trim().isEmpty || _pass.text.length < 8) {
+      setState(() => _err = 'Pon un email y una contraseña de al menos 8 caracteres.');
       return;
     }
     if (_sel.isEmpty) {
@@ -92,7 +92,7 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
               controller: _pass,
               obscureText: true,
               decoration: const InputDecoration(
-                  labelText: 'Contraseña (mín. 6)', border: OutlineInputBorder())),
+                  labelText: 'Contraseña (mín. 8)', border: OutlineInputBorder())),
           const SizedBox(height: 16),
           const Text('Tipo de usuario', style: TextStyle(fontWeight: FontWeight.bold)),
           RadioListTile<String>(

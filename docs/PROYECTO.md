@@ -244,3 +244,22 @@ Orden de trabajo: primero instalar skills, después arreglar en este orden.
 - [ ] 17. Cambio de hora (marzo/octubre) mal resuelto en `fromMadrid`.
 
 Lean estimado: unas -95 líneas. Dependencias: ninguna sobra.
+
+## 17. Revisión de seguridad de la APK (v0.6)
+Revisión estática del código y del manifiesto, y análisis de la APK compilada (desempaquetada y buscando secretos en el código compilado).
+
+Hecho:
+- Login solo https (v0.5).
+- Sin contraseña guardada: token de sesión (v0.5), ahora de **7 días** (antes 30).
+- Subusuarios: contraseña mínima de **8** caracteres (antes 6).
+- Copia de seguridad de Android desactivada (`allowBackup=false`) y HTTP en claro bloqueado (`usesCleartextTraffic=false`).
+
+Verificado en la APK compilada:
+- No hay contraseñas ni tokens de la cuenta de prueba dentro del código compilado. Las coincidencias con "123456" son tablas de caracteres, no una contraseña.
+- La clave de Maps sí va en el manifiesto. Es inevitable en Android; está limitada al paquete y a la huella SHA-1.
+
+Riesgos que quedan:
+- Traccar no permite revocar un token desde la app (DELETE devuelve 405). Un token robado vale hasta 7 días.
+- La clave de Maps puede extraerse de la APK. Su uso queda limitado por las restricciones de la clave.
+- El campo de servidor del login es editable: un servidor falso podría pedir la contraseña. Solo pasa si el usuario escribe otra dirección https.
+- La firma de release se hace re-firmando la APK con apksigner; build.gradle sigue usando la clave de depuración.

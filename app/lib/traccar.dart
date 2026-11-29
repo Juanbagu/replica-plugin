@@ -26,7 +26,7 @@ class Traccar {
     return r.body.isEmpty ? null : jsonDecode(r.body);
   }
 
-  /// Inicia sesión con la contraseña UNA sola vez y devuelve un token de 30 días.
+  /// Inicia sesión con la contraseña UNA sola vez y devuelve un token de 7 días.
   /// La contraseña no se guarda: la app usa solo el token (cabecera Bearer).
   /// Solo acepta servidores https, para que la contraseña nunca viaje sin cifrar.
   static Future<Traccar?> login(String base, String email, String pass) async {
@@ -34,7 +34,8 @@ class Traccar {
       throw Exception('El servidor debe empezar por https://');
     }
     final basic = 'Basic ${base64Encode(utf8.encode('$email:$pass'))}';
-    final expires = DateTime.now().toUtc().add(const Duration(days: 30));
+    // 7 días: Traccar no deja revocar el token desde la app; un token robado caduca antes.
+    final expires = DateTime.now().toUtc().add(const Duration(days: 7));
     final r = await http.post(
       Uri.parse('$base/api/session/token'),
       headers: {'Authorization': basic},
