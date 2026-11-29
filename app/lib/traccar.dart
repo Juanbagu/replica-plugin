@@ -26,12 +26,23 @@ class Traccar {
     return r.body.isEmpty ? null : jsonDecode(r.body);
   }
 
-  /// Comprueba las credenciales pidiendo los dispositivos. Devuelve el cliente si OK.
+  /// Inicia sesión con la contraseña UNA sola vez y devuelve un token de 30 días.
+  /// La contraseña no se guarda: la app usa solo el token (cabecera Bearer).
+  /// Solo acepta servidores https, para que la contraseña nunca viaje sin cifrar.
   static Future<Traccar?> login(String base, String email, String pass) async {
-    final a = 'Basic ${base64Encode(utf8.encode('$email:$pass'))}';
-    final r = await http.get(Uri.parse('$base/api/devices'),
-        headers: {'Authorization': a});
-    return r.statusCode == 200 ? Traccar(base, a) : null;
+    if (!base.startsWith('https://')) {
+      throw Exception('El servidor debe empezar por https://');
+    }
+    final basic = 'Basic ${base64Encode(utf8.encode('$email:$pass'))}';
+    final expires = DateTime.now().toUtc().add(const Duration(days: 30));
+    final r = await http.post(
+      Uri.parse('$base/api/session/token'),
+      headers: {'Authorization': basic},
+      body: {'expiration': expires.toIso8601String()},
+    );
+    if (r.statusCode != 200 || r.body.trim().isEmpty) return null;
+    final token = r.body.trim();
+    return Traccar(base, 'Bearer $token');
   }
 
   // ---------- Dispositivos y posiciones ----------
