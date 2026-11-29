@@ -181,3 +181,15 @@ Entorno de prueba: `demo.traccar.org` (Traccar v6.17.0). Cuenta de prueba creada
 - [ ] "Mi ubicación" en el mapa (permiso de localización) junto a las balizas.
 - [ ] Implementar en Flutter el resto de pantallas del boceto (panel, roles/permisos, instalación, ficha técnica, alertas por baliza, historial con paradas, compartir enlace).
 - [ ] WebSocket de Traccar para tiempo real inmediato (en vez de sondeo cada 15 s).
+
+## 14. PENDIENTE — Web para iPhone (dominio) — hacer más adelante
+La web (`app/web`) compila y está preparada. Falta:
+- [ ] **Servidor con dominio** (VPS de `infra/traccar/GUIA-VPS.md`, DNS tipo A al servidor).
+- [ ] **Desplegar** con `docker compose` y validar el **Caddyfile** en el servidor (aquí no hay Docker).
+- [ ] Generar la web con `scripts/build_web.sh` y copiarla a `infra/traccar/web` (se sirve en `/`).
+- [ ] **Clave de Google Maps para web** (Maps JavaScript API) con restricción por **HTTP referrer** = tu dominio. La del APK (Android) no sirve en el navegador.
+- [ ] Probar en **Safari (iPhone)**: login, mapa, equipos; y **Añadir a pantalla de inicio** (PWA).
+- [ ] Mismo origen ya resuelto (Caddy: `/api` → Traccar, resto → web) → sin problemas de CORS.
+
+## 15. Estado de la APK frente al boceto (auditoría)
+Ver la tabla actualizada en el histórico de commits; se actualiza en cada entrega.
