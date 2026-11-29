@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'login_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../boot.dart';
 
 /// Ajustes reales. Lo que aún no existe (2FA, elegir proveedor de mapa) no se muestra.
 class SettingsTab extends StatelessWidget {
@@ -10,9 +11,12 @@ class SettingsTab extends StatelessWidget {
     try {
       await const FlutterSecureStorage().deleteAll();
     } catch (_) {}
+    try {
+      await Supabase.instance.client.auth.signOut();
+    } catch (_) {}
     if (!context.mounted) return;
     Navigator.pushAndRemoveUntil(
-        context, MaterialPageRoute(builder: (_) => const LoginScreen()), (r) => false);
+        context, MaterialPageRoute(builder: (_) => const RootGate()), (r) => false);
   }
 
   @override
