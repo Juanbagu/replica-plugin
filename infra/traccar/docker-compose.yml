@@ -49,6 +49,7 @@ services:
       - "443:443"     # Web/API segura (HTTPS). Aquí entran los usuarios y la app.
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv/web:ro          # web de GeoFleet (generada con scripts/build_web.sh)
       - caddy-data:/data
       - caddy-config:/config
 

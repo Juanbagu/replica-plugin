@@ -1,8 +1,18 @@
-# Caddy emite y renueva el certificado HTTPS automáticamente para tu dominio
-# y reenvía el tráfico seguro al Traccar interno (puerto 8082).
-# Soporta WebSocket (tiempo real) sin configuración extra.
+# Un solo dominio para todo (evita CORS):
+#  - /api/*  -> Traccar (API y WebSocket de tiempo real)
+#  - resto   -> web de GeoFleet (app para iPhone/Android desde el navegador)
+# Caddy emite y renueva el HTTPS automáticamente.
 
 {$DOMAIN} {
 	encode zstd gzip
-	reverse_proxy traccar:8082
+
+	handle /api/* {
+		reverse_proxy traccar:8082
+	}
+
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
 }
