@@ -214,3 +214,31 @@ La web (`app/web`) compila y está preparada. Falta:
 | Proveedor de mapa (OSM / Google) | ⏳ solo Google en Android |
 | Geocercas poligonales, dibujar en mapa | ⏳ PENDIENTE |
 | Web para iPhone | ⏳ ver sección 14 |
+
+## 16. Arreglos pendientes (auditoría de la app, ponytail-audit)
+Orden de trabajo: primero instalar skills, después arreglar en este orden.
+
+### Debe arreglarse
+- [ ] 1. Login acepta `http://` → rechazar todo lo que no sea `https://`.
+- [ ] 2. Contraseña guardada en el móvil (Basic auth) → guardar token de sesión de Traccar.
+- [ ] 3. Peticiones sin tiempo límite → `timeout` de 15 s en un solo sitio.
+- [ ] 4. "Hoy" usa la hora del móvil → usar `toMadrid(DateTime.now().toUtc())`.
+- [ ] 5. Refresco pide una posición por equipo → una sola llamada `GET /api/positions`.
+
+### Debería arreglarse
+- [ ] 6. Historial sin límite de días → máximo 31 días y dibujar 1 de cada N puntos.
+- [ ] 7. Ajustes que no hacen nada (sesión, 2FA, proveedor de mapa) → quitarlos hasta que existan.
+- [ ] 8. Contraseña de subusuario de 6 caracteres → mínimo 8.
+- [ ] 9. Sin tests → test del cambio de hora (marzo, octubre, invierno) y del cálculo de paradas.
+- [ ] 10. `history_screen.dart` hace cuatro trabajos → sacar cálculos a `route_math.dart`.
+- [ ] 11. Dos temporizadores piden lo mismo cada 15 s → el detalle usa los datos de la pantalla principal.
+- [ ] 12. Filas de datos copiadas en tres pantallas → un solo widget `InfoRow`.
+- [ ] 13. Regla "posición válida" repetida → getter `hasFix` en `Pos`.
+
+### Nice to have
+- [ ] 14. Campos sin uso: `Device.lastUpdate` y `Device.positionId`.
+- [ ] 15. Dos guardados a la vez pueden pisarse → esperar a que termine el anterior.
+- [ ] 16. Función `still` creada dentro del bucle en `_detectStops`.
+- [ ] 17. Cambio de hora (marzo/octubre) mal resuelto en `fromMadrid`.
+
+Lean estimado: unas -95 líneas. Dependencias: ninguna sobra.
