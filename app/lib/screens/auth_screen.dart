@@ -54,7 +54,7 @@ class _AuthScreenState extends State<AuthScreen> {
       }
       if (!mounted) return;
       Navigator.pushReplacement(
-          context, MaterialPageRoute(builder: (_) => const TraccarGate()));
+          context, MaterialPageRoute(builder: (_) => const RootGate()));
     } on AuthException catch (e) {
       if (mounted) setState(() {
         _loading = false;

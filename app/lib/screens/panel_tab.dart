@@ -3,6 +3,7 @@ import '../traccar.dart';
 import '../models.dart';
 import 'create_user_screen.dart';
 import 'share_screen.dart';
+import 'admin_users_screen.dart';
 
 /// Panel de superusuario: usuarios reales del servidor y alta de subusuarios.
 class PanelTab extends StatefulWidget {
@@ -68,6 +69,13 @@ class _PanelTabState extends State<PanelTab> {
             const SizedBox(width: 8),
             _kpi('${_users.length}', 'Usuarios'),
           ]),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const AdminUsersScreen())),
+            icon: const Icon(Icons.manage_accounts),
+            label: const Text('Gestionar usuarios de la app'),
+          ),
           const SizedBox(height: 12),
           if (_err != null)
             Text('Error: $_err', style: const TextStyle(color: Colors.red)),
