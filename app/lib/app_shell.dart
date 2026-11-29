@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'traccar.dart';
 import 'models.dart';
+import 'notifier.dart';
 import 'screens/map_tab.dart';
 import 'screens/devices_tab.dart';
 import 'screens/alerts_tab.dart';
@@ -53,6 +54,7 @@ class _AppShellState extends State<AppShell> {
           _firstLoad = false;
         }
       });
+      Notifier.process(devs, p); // avisa de arranques/paradas/cobertura
     } catch (e) {
       if (mounted) setState(() => err = '$e');
     }

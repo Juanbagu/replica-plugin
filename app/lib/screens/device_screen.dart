@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../traccar.dart';
 import '../models.dart';
+import '../time_es.dart';
 import 'history_screen.dart';
 import 'install_screen.dart';
 import '../widgets/info_row.dart';
@@ -169,7 +170,7 @@ class _DeviceScreenState extends State<DeviceScreen> {
           InfoRow(label: 'Velocidad', value: p == null ? '—' : '${p.kmh.round()} km/h'),
           InfoRow(label: 'Batería', value: p?.attr['battery'] != null ? '${p!.attr['battery']} V' : '—'),
           InfoRow(label: 'En movimiento', value: p == null ? '—' : (p.motion ? 'Sí' : 'No')),
-          InfoRow(label: 'Última señal', value: p?.serverTime ?? '—'),
+          InfoRow(label: 'Última señal', value: p?.whenUtc != null ? stamp(p!.whenUtc!) : '—'),
           InfoRow(label: 'Coordenadas', value: (p != null && p.valid) ? '${p.lat.toStringAsFixed(5)}, ${p.lon.toStringAsFixed(5)}' : 'esperando GPS'),
           const SizedBox(height: 12),
           FilledButton.icon(

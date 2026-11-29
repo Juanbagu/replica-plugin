@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models.dart';
 import '../boot.dart';
+import '../notifier.dart';
 import '../widgets/live_map.dart';
 
 /// Vista en vivo para usuarios (no superadmin). Los datos llegan por la función
@@ -57,6 +58,7 @@ class _UserMapScreenState extends State<UserMapScreen> {
         _err = null;
         _firstLoad = false;
       });
+      Notifier.process(_devices, m); // avisa de arranques/paradas/cobertura
     } catch (e) {
       if (mounted) {
         setState(() {

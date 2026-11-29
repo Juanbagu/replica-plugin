@@ -23,8 +23,7 @@ class Stop {
   Duration get dur => end.difference(start);
 }
 
-DateTime _time(Pos p) =>
-    DateTime.parse(p.serverTime ?? p.fixTime ?? '1970-01-01T00:00:00Z');
+DateTime _time(Pos p) => p.whenUtc ?? DateTime.utc(1970);
 
 /// Paradas por posición: la baliza se queda dentro de [radiusM] metros durante
 /// al menos [minStop]. Se basa en dónde está, no en la velocidad ni en el flag

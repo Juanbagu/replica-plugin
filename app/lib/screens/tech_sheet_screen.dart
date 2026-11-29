@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../traccar.dart';
 import '../models.dart';
+import '../time_es.dart';
 import '../widgets/info_row.dart';
 
 class TechSheetScreen extends StatefulWidget {
@@ -94,7 +95,7 @@ class _TechSheetScreenState extends State<TechSheetScreen> {
             InfoRow(label: 'Batería', value: p?.attr['battery'] != null ? '${p!.attr['battery']} V' : '—'),
             InfoRow(label: 'GPS', value: p == null ? '—' : (p.valid ? '${p.sats ?? '?'} satélites' : 'sin señal')),
             InfoRow(label: 'GSM (rssi)', value: '${p?.attr['rssi'] ?? '—'}'),
-            InfoRow(label: 'Última señal', value: p?.serverTime ?? '—'),
+            InfoRow(label: 'Última señal', value: p?.whenUtc != null ? stamp(p!.whenUtc!) : '—'),
           ]),
           _card('Configuración actual', [
             InfoRow(label: 'Servidor al que emite', value: widget.api.base.replaceAll('https://', '')),

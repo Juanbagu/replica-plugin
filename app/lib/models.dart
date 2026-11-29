@@ -69,6 +69,22 @@ class Pos {
   double get kmh => speedKn * 1.852; // nudos -> km/h
   int? get sats => attr['sat'] is int ? attr['sat'] as int : null;
   bool get motion => attr['motion'] == true;
+
+  /// Instante real de la posición en UTC. Algunos equipos GT06 mandan la hora
+  /// con un desfase fijo (en nuestras pruebas, 1 h por detrás). Tomamos el
+  /// momento del fix y le sumamos el desfase redondeado a horas respecto a la
+  /// hora del servidor, que sí es fiable: así la hora sale correcta tanto en
+  /// tiempo real como en puntos que llegaron con retraso. Si solo hay una de
+  /// las dos marcas de tiempo, usamos la que haya.
+  DateTime? get whenUtc {
+    final s = serverTime == null ? null : DateTime.tryParse(serverTime!);
+    final f = fixTime == null ? null : DateTime.tryParse(fixTime!);
+    if (s != null && f != null) {
+      final offH = (s.difference(f).inMinutes / 60).round();
+      return f.toUtc().add(Duration(hours: offH));
+    }
+    return (s ?? f)?.toUtc();
+  }
 }
 
 class AppUser {

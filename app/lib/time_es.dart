@@ -37,3 +37,6 @@ String hhmm(DateTime madrid) =>
 
 String dmy(DateTime madrid) =>
     '${madrid.day.toString().padLeft(2, '0')}/${madrid.month.toString().padLeft(2, '0')}/${madrid.year}';
+
+/// Fecha y hora completas en hora de España a partir de un instante UTC.
+String stamp(DateTime utc) => '${dmy(toMadrid(utc))} ${hhmm(toMadrid(utc))}';
