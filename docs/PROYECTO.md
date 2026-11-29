@@ -188,6 +188,8 @@ La web (`app/web`) compila y está preparada. Falta:
 - [ ] **Desplegar** con `docker compose` y validar el **Caddyfile** en el servidor (aquí no hay Docker).
 - [ ] Generar la web con `scripts/build_web.sh` y copiarla a `infra/traccar/web` (se sirve en `/`).
 - [ ] **Clave de Google Maps para web** (Maps JavaScript API) con restricción por **HTTP referrer** = tu dominio. La del APK (Android) no sirve en el navegador.
+- [x] index.html: viewport con `viewport-fit=cover`, título y descripción de GeoFleet (hecho).
+- [x] manifest.json: `id` estable, nombre y colores GeoFleet (hecho).
 - [ ] Probar en **Safari (iPhone)**: login, mapa, equipos; y **Añadir a pantalla de inicio** (PWA).
 - [ ] Mismo origen ya resuelto (Caddy: `/api` → Traccar, resto → web) → sin problemas de CORS.
 
