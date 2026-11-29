@@ -228,17 +228,17 @@ Orden de trabajo: primero instalar skills, después arreglar en este orden.
 - [ ] 5. Refresco pide una posición por equipo → una sola llamada `GET /api/positions`.
 
 ### Debería arreglarse
-- [ ] 6. Historial sin límite de días → máximo 31 días y dibujar 1 de cada N puntos.
-- [ ] 7. Ajustes que no hacen nada (sesión, 2FA, proveedor de mapa) → quitarlos hasta que existan.
+- [x] 6. (v0.8) Historial sin límite de días → máximo 31 días y dibujar 1 de cada N puntos.
+- [x] 7. (v0.8) Ajustes que no hacen nada (sesión, 2FA, proveedor de mapa) → quitarlos hasta que existan.
 - [ ] 8. Contraseña de subusuario de 6 caracteres → mínimo 8.
-- [ ] 9. Sin tests → test del cambio de hora (marzo, octubre, invierno) y del cálculo de paradas.
-- [ ] 10. `history_screen.dart` hace cuatro trabajos → sacar cálculos a `route_math.dart`.
+- [~] 9. (v0.8, parcial: cambio de hora, paradas, distancias) Sin tests → test del cambio de hora (marzo, octubre, invierno) y del cálculo de paradas.
+- [x] 10. (v0.8) `history_screen.dart` hace cuatro trabajos → sacar cálculos a `route_math.dart`.
 - [ ] 11. Dos temporizadores piden lo mismo cada 15 s → el detalle usa los datos de la pantalla principal.
-- [ ] 12. Filas de datos copiadas en tres pantallas → un solo widget `InfoRow`.
-- [ ] 13. Regla "posición válida" repetida → getter `hasFix` en `Pos`.
+- [x] 12. (v0.8) Filas de datos copiadas en tres pantallas → un solo widget `InfoRow`.
+- [x] 13. (v0.8) Regla "posición válida" repetida → getter `hasFix` en `Pos`.
 
 ### Nice to have
-- [ ] 14. Campos sin uso: `Device.lastUpdate` y `Device.positionId`.
+- [x] 14. (v0.8) Campos sin uso: `Device.lastUpdate` y `Device.positionId`.
 - [ ] 15. Dos guardados a la vez pueden pisarse → esperar a que termine el anterior.
 - [ ] 16. Función `still` creada dentro del bucle en `_detectStops`.
 - [ ] 17. Cambio de hora (marzo/octubre) mal resuelto en `fromMadrid`.

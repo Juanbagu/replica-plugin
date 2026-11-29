@@ -5,8 +5,6 @@ class Device {
   final String name;
   final String uniqueId; // IMEI
   final String status; // online / offline / unknown
-  final int? positionId;
-  final String? lastUpdate;
   /// Atributos guardados en Traccar (instalación, alertas, etc.).
   final Map<String, dynamic> attributes;
   /// Objeto completo tal como lo devuelve Traccar (necesario para PUT).
@@ -17,8 +15,6 @@ class Device {
     required this.name,
     required this.uniqueId,
     required this.status,
-    this.positionId,
-    this.lastUpdate,
     this.attributes = const {},
     this.raw = const {},
   });
@@ -28,8 +24,6 @@ class Device {
         name: (j['name'] ?? '') as String,
         uniqueId: (j['uniqueId'] ?? '') as String,
         status: (j['status'] ?? 'unknown') as String,
-        positionId: j['positionId'] as int?,
-        lastUpdate: j['lastUpdate'] as String?,
         attributes: (j['attributes'] as Map?)?.cast<String, dynamic>() ?? {},
         raw: j,
       );
@@ -67,6 +61,8 @@ class Pos {
         attr: (j['attributes'] as Map?)?.cast<String, dynamic>() ?? {},
       );
 
+  /// Posición real: fix GPS válido y no el 0,0 que llega cuando no hay señal.
+  bool get hasFix => valid && lat != 0;
   double get kmh => speedKn * 1.852; // nudos -> km/h
   int? get sats => attr['sat'] is int ? attr['sat'] as int : null;
   bool get motion => attr['motion'] == true;

@@ -41,7 +41,7 @@ class _MapTabState extends State<MapTab> {
     for (final d in widget.devices) {
       if (!widget.visible.contains(d.id)) continue;
       final p = widget.pos[d.id];
-      if (p != null && p.valid && p.lat != 0) {
+      if (p != null && p.hasFix) {
         set.add(Marker(
           markerId: MarkerId('d${d.id}'),
           position: LatLng(p.lat, p.lon),
@@ -60,7 +60,7 @@ class _MapTabState extends State<MapTab> {
     for (final d in widget.devices) {
       if (!widget.visible.contains(d.id)) continue;
       final p = widget.pos[d.id];
-      if (p != null && p.valid && p.lat != 0) {
+      if (p != null && p.hasFix) {
         await _controller?.animateCamera(
             CameraUpdate.newLatLngZoom(LatLng(p.lat, p.lon), 15));
         return;

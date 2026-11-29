@@ -5,6 +5,7 @@ import '../traccar.dart';
 import '../models.dart';
 import 'history_screen.dart';
 import 'install_screen.dart';
+import '../widgets/info_row.dart';
 import 'tech_sheet_screen.dart';
 import 'geofence_screen.dart';
 
@@ -109,13 +110,12 @@ class _DeviceScreenState extends State<DeviceScreen> {
               ),
             ),
           ),
-          _row('Estado', d.status == 'online' ? 'En línea' : 'Sin conexión'),
-          _row('Velocidad', p == null ? '—' : '${p.kmh.round()} km/h'),
-          _row('Batería', p?.attr['battery'] != null ? '${p!.attr['battery']} V' : '—'),
-          _row('En movimiento', p == null ? '—' : (p.motion ? 'Sí' : 'No')),
-          _row('Última señal', p?.serverTime ?? '—'),
-          _row('Coordenadas',
-              (p != null && p.valid) ? '${p.lat.toStringAsFixed(5)}, ${p.lon.toStringAsFixed(5)}' : 'esperando GPS'),
+          InfoRow(label: 'Estado', value: d.status == 'online' ? 'En línea' : 'Sin conexión'),
+          InfoRow(label: 'Velocidad', value: p == null ? '—' : '${p.kmh.round()} km/h'),
+          InfoRow(label: 'Batería', value: p?.attr['battery'] != null ? '${p!.attr['battery']} V' : '—'),
+          InfoRow(label: 'En movimiento', value: p == null ? '—' : (p.motion ? 'Sí' : 'No')),
+          InfoRow(label: 'Última señal', value: p?.serverTime ?? '—'),
+          InfoRow(label: 'Coordenadas', value: (p != null && p.valid) ? '${p.lat.toStringAsFixed(5)}, ${p.lon.toStringAsFixed(5)}' : 'esperando GPS'),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _navigate,
@@ -179,19 +179,4 @@ class _DeviceScreenState extends State<DeviceScreen> {
       ),
     );
   }
-
-  Widget _row(String k, String v) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(flex: 2, child: Text(k, style: const TextStyle(color: Colors.grey))),
-            Expanded(
-                flex: 3,
-                child: Text(v,
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(fontWeight: FontWeight.w600))),
-          ],
-        ),
-      );
 }

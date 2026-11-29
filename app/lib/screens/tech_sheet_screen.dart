@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../traccar.dart';
 import '../models.dart';
+import '../widgets/info_row.dart';
 
 class TechSheetScreen extends StatefulWidget {
   final Traccar api;
@@ -81,23 +82,23 @@ class _TechSheetScreenState extends State<TechSheetScreen> {
                 style: TextStyle(fontSize: 12, color: Colors.grey)),
           ]),
           _card('Identificación', [
-            _kv('Nombre', d.name.isEmpty ? '—' : d.name),
-            _kv('IMEI', d.uniqueId),
-            _kv('Matrícula', (d.attributes['instMatricula'] as String?)?.isNotEmpty == true
+            InfoRow(label: 'Nombre', value: d.name.isEmpty ? '—' : d.name),
+            InfoRow(label: 'IMEI', value: d.uniqueId),
+            InfoRow(label: 'Matrícula', value: (d.attributes['instMatricula'] as String?)?.isNotEmpty == true
                 ? d.attributes['instMatricula'] as String
                 : '—'),
-            _kv('Operación', (d.attributes['instOperacion'] as String?) ?? '—'),
+            InfoRow(label: 'Operación', value: (d.attributes['instOperacion'] as String?) ?? '—'),
           ]),
           _card('Estado en vivo', [
-            _kv('Conexión', d.status == 'online' ? 'En línea' : 'Sin conexión'),
-            _kv('Batería', p?.attr['battery'] != null ? '${p!.attr['battery']} V' : '—'),
-            _kv('GPS', p == null ? '—' : (p.valid ? '${p.sats ?? '?'} satélites' : 'sin señal')),
-            _kv('GSM (rssi)', '${p?.attr['rssi'] ?? '—'}'),
-            _kv('Última señal', p?.serverTime ?? '—'),
+            InfoRow(label: 'Conexión', value: d.status == 'online' ? 'En línea' : 'Sin conexión'),
+            InfoRow(label: 'Batería', value: p?.attr['battery'] != null ? '${p!.attr['battery']} V' : '—'),
+            InfoRow(label: 'GPS', value: p == null ? '—' : (p.valid ? '${p.sats ?? '?'} satélites' : 'sin señal')),
+            InfoRow(label: 'GSM (rssi)', value: '${p?.attr['rssi'] ?? '—'}'),
+            InfoRow(label: 'Última señal', value: p?.serverTime ?? '—'),
           ]),
           _card('Configuración actual', [
-            _kvLong('Servidor al que emite', widget.api.base.replaceAll('https://', '')),
-            _kv('Protocolo', p?.attr['protocol']?.toString() ?? 'GT06'),
+            InfoRow(label: 'Servidor al que emite', value: widget.api.base.replaceAll('https://', '')),
+            InfoRow(label: 'Protocolo', value: p?.attr['protocol']?.toString() ?? 'GT06'),
           ]),
           _card('Comandos rápidos', [
             const Text('Se envían al equipo a través del servidor. Pulsa el botón para enviar; el icono copia el texto.',
@@ -153,31 +154,6 @@ class _TechSheetScreenState extends State<TechSheetScreen> {
               ...children,
             ],
           ),
-        ),
-      );
-
-  Widget _kv(String k, String v) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Row(
-          children: [
-            Expanded(flex: 2, child: Text(k, style: const TextStyle(color: Colors.grey))),
-            Expanded(
-                flex: 3,
-                child: Text(v,
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(fontWeight: FontWeight.w600))),
-          ],
-        ),
-      );
-
-  Widget _kvLong(String k, String v) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(k, style: const TextStyle(color: Colors.grey)),
-            Text(v, style: const TextStyle(fontWeight: FontWeight.w600)),
-          ],
         ),
       );
 }

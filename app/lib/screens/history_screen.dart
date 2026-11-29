@@ -1,30 +1,13 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../traccar.dart';
 import '../models.dart';
+import '../route_math.dart';
 import '../time_es.dart';
 
-double _haversineKm(LatLng a, LatLng b) {
-  const r = 6371.0;
-  final dLat = (b.latitude - a.latitude) * math.pi / 180;
-  final dLon = (b.longitude - a.longitude) * math.pi / 180;
-  final la1 = a.latitude * math.pi / 180;
-  final la2 = b.latitude * math.pi / 180;
-  final h = math.sin(dLat / 2) * math.sin(dLat / 2) +
-      math.cos(la1) * math.cos(la2) * math.sin(dLon / 2) * math.sin(dLon / 2);
-  return r * 2 * math.atan2(math.sqrt(h), math.sqrt(1 - h));
-}
-
-/// Parada detectada: tramo quieto de al menos [minStop].
-class _Stop {
-  final LatLng at;
-  final DateTime start; // UTC
-  final DateTime end; // UTC
-  _Stop(this.at, this.start, this.end);
-  Duration get dur => end.difference(start);
-}
+/// Máximo de días por consulta: evita descargar y dibujar meses enteros.
+const _maxDays = 31;
 
 class HistoryScreen extends StatefulWidget {
   final Traccar api;
@@ -35,11 +18,9 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  static const _minStop = Duration(minutes: 2);
-
   GoogleMapController? _controller;
   List<LatLng> _pts = [];
-  List<_Stop> _stops = [];
+  List<Stop> _stops = [];
   double _km = 0;
   bool _loading = false;
   String? _err;
@@ -58,36 +39,32 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _load() async {
+    if (_to.difference(_from).inDays > _maxDays) {
+      setState(() => _err = 'El rango máximo es de $_maxDays días.');
+      return;
+    }
     setState(() {
       _loading = true;
       _err = null;
     });
     try {
-      final fromUtc = fromMadrid(_from);
-      final toUtc = fromMadrid(_to);
       final pts = await widget.api.routeFor(
-          widget.device.id, fromUtc.toIso8601String(), toUtc.toIso8601String());
-
-      final list = <LatLng>[];
-      double km = 0;
-      LatLng? prev;
-      final valid = <Pos>[];
-      for (final p in pts) {
-        if (p.valid && p.lat != 0) {
-          valid.add(p);
-          final c = LatLng(p.lat, p.lon);
-          if (prev != null) km += _haversineKm(prev, c);
-          list.add(c);
-          prev = c;
-        }
+        widget.device.id,
+        fromMadrid(_from).toIso8601String(),
+        fromMadrid(_to).toIso8601String(),
+      );
+      final valid = pts.where((p) => p.hasFix).toList();
+      var km = 0.0;
+      for (var i = 1; i < valid.length; i++) {
+        km += haversineKm(
+            LatLng(valid[i - 1].lat, valid[i - 1].lon), LatLng(valid[i].lat, valid[i].lon));
       }
-      final stops = _detectStops(valid);
-
+      final list = thin(valid).map((p) => LatLng(p.lat, p.lon)).toList();
       if (!mounted) return;
       setState(() {
         _pts = list;
         _km = km;
-        _stops = stops;
+        _stops = detectStops(valid);
         _loading = false;
       });
       if (list.isNotEmpty) {
@@ -101,29 +78,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
         });
       }
     }
-  }
-
-  /// Agrupa posiciones quietas (sin movimiento o ~0 km/h) y devuelve las paradas >= 2 min.
-  List<_Stop> _detectStops(List<Pos> ps) {
-    final out = <_Stop>[];
-    int i = 0;
-    while (i < ps.length) {
-      bool still(Pos p) => !p.motion && p.kmh < 2;
-      if (!still(ps[i])) {
-        i++;
-        continue;
-      }
-      int j = i;
-      while (j + 1 < ps.length && still(ps[j + 1])) {
-        j++;
-      }
-      final t0 = DateTime.parse(ps[i].serverTime ?? ps[i].fixTime ?? '1970-01-01T00:00:00Z');
-      final t1 = DateTime.parse(ps[j].serverTime ?? ps[j].fixTime ?? '1970-01-01T00:00:00Z');
-      final s = _Stop(LatLng(ps[i].lat, ps[i].lon), t0, t1);
-      if (s.dur >= _minStop) out.add(s);
-      i = j + 1;
-    }
-    return out;
   }
 
   Future<void> _pickDate(bool from) async {
@@ -146,8 +100,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Future<void> _pickTime(bool from) async {
     final base = from ? _from : _to;
     final t = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay(hour: base.hour, minute: base.minute));
+        context: context, initialTime: TimeOfDay(hour: base.hour, minute: base.minute));
     if (t == null) return;
     setState(() {
       if (from) {
@@ -167,7 +120,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   String _fmtDur(Duration d) {
     final m = d.inMinutes;
     final s = d.inSeconds % 60;
-    return m > 0 ? '${m} min ${s.toString().padLeft(2, '0')} s' : '${s} s';
+    return m > 0 ? '$m min ${s.toString().padLeft(2, '0')} s' : '$s s';
   }
 
   @override
@@ -229,15 +182,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   _timeBtn(_to, () => _pickTime(false)),
                 ]),
                 const SizedBox(height: 6),
-                Row(children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _loading ? null : _load,
-                      icon: const Icon(Icons.search),
-                      label: const Text('Ver recorrido'),
-                    ),
-                  ),
-                ]),
+                FilledButton.icon(
+                  onPressed: _loading ? null : _load,
+                  icon: const Icon(Icons.search),
+                  label: const Text('Ver recorrido'),
+                ),
                 const SizedBox(height: 4),
                 Text(
                     '${_km.toStringAsFixed(1)} km · ${_pts.length} puntos · ${_stops.length} paradas · hora de España',
@@ -248,15 +197,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
           if (_err != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text('Error: $_err', style: const TextStyle(color: Colors.red)),
+              child: Text(_err!, style: const TextStyle(color: Colors.red)),
             ),
           Expanded(
             flex: 3,
             child: Stack(
               children: [
                 GoogleMap(
-                  initialCameraPosition:
-                      const CameraPosition(target: LatLng(40.4, -3.7), zoom: 5),
+                  initialCameraPosition: const CameraPosition(target: LatLng(40.4, -3.7), zoom: 5),
                   markers: markers,
                   polylines: polylines,
                   onMapCreated: (c) => _controller = c,
@@ -307,14 +255,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Widget _dateBtn(String label, DateTime v, VoidCallback onTap) => OutlinedButton(
         onPressed: onTap,
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Text('$label: ${dmy(v)}'),
-        ),
+        child: Align(alignment: Alignment.centerLeft, child: Text('$label: ${dmy(v)}')),
       );
 
-  Widget _timeBtn(DateTime v, VoidCallback onTap) => OutlinedButton(
-        onPressed: onTap,
-        child: Text(hhmm(v)),
-      );
+  Widget _timeBtn(DateTime v, VoidCallback onTap) =>
+      OutlinedButton(onPressed: onTap, child: Text(hhmm(v)));
 }
