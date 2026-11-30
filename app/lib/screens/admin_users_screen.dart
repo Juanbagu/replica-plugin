@@ -1,7 +1,10 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../traccar.dart';
 import '../models.dart';
+import '../device_commands.dart';
 
 /// Gestión de usuarios y balizas (solo superadmin):
 /// - Crea usuarios (email, contraseña, rol) con la función segura admin-create-user.
@@ -27,9 +30,14 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   // Alta de balizas
   final _devName = TextEditingController();
   final _imei = TextEditingController();
+  final _apn = TextEditingController();
+  final _devPass = TextEditingController(text: '123456');
+  final _adminPhone = TextEditingController();
+  String _modelId = 'gt06';
   bool _addingDev = false;
   String? _devMsg;
   bool _devOk = false;
+  List<SmsCommand> _cmds = [];
 
   bool _loading = true;
   String? _loadErr;
@@ -53,6 +61,9 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     _name.dispose();
     _devName.dispose();
     _imei.dispose();
+    _apn.dispose();
+    _devPass.dispose();
+    _adminPhone.dispose();
     super.dispose();
   }
 
@@ -70,6 +81,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     setState(() {
       _addingDev = true;
       _devMsg = null;
+      _cmds = [];
     });
     try {
       await widget.api.createDevice(name.isEmpty ? imei : name, imei);
@@ -86,10 +98,37 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 .toList(),
             onConflict: 'traccar_id');
       }
+      // Genera los comandos SMS para configurar el equipo.
+      final model = modelById(_modelId);
+      final host = Uri.parse(widget.api.base).host;
+      String? ip;
+      if (_modelId != 'gt06') {
+        // La familia Coban/H02 suele exigir IP en el comando adminip.
+        try {
+          final res = await InternetAddress.lookup(host);
+          final v4 = res.firstWhere((a) => a.type == InternetAddressType.IPv4,
+              orElse: () => res.first);
+          ip = v4.address;
+        } catch (_) {}
+      }
+      final cmds = _apn.text.trim().isEmpty
+          ? <SmsCommand>[]
+          : buildSmsCommands(
+              modelId: _modelId,
+              host: host,
+              ip: ip,
+              port: model.port,
+              apn: _apn.text.trim(),
+              pass: _devPass.text.trim(),
+              adminPhone: _adminPhone.text.trim(),
+            );
       if (!mounted) return;
       setState(() {
         _devOk = true;
-        _devMsg = 'Baliza añadida: ${name.isEmpty ? imei : name}.';
+        _devMsg = _apn.text.trim().isEmpty
+            ? 'Baliza añadida: ${name.isEmpty ? imei : name}. Indica el APN para generar los comandos SMS.'
+            : 'Baliza añadida: ${name.isEmpty ? imei : name}. Envía por SMS estos comandos al número de la baliza, en orden:';
+        _cmds = cmds;
         _devName.clear();
         _imei.clear();
       });
@@ -285,6 +324,38 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     }
   }
 
+  Widget _cmdRow(SmsCommand c) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(c.label,
+                    style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                SelectableText(c.sms,
+                    style: const TextStyle(
+                        fontFamily: 'monospace', fontSize: 14)),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Copiar',
+            icon: const Icon(Icons.copy, size: 20),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: c.sms));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text('Comando copiado'),
+                  duration: Duration(seconds: 1)));
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final otros = _users.where((u) => u['role'] != 'superadmin').toList();
@@ -306,6 +377,17 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               'Da de alta un equipo nuevo con su IMEI. Después podrás asignarlo a un usuario.',
               style: TextStyle(color: Colors.grey, fontSize: 13)),
           const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            value: _modelId,
+            decoration: const InputDecoration(
+                labelText: 'Modelo de baliza', border: OutlineInputBorder()),
+            items: kModels
+                .map((m) =>
+                    DropdownMenuItem(value: m.id, child: Text(m.label)))
+                .toList(),
+            onChanged: (v) => setState(() => _modelId = v ?? 'gt06'),
+          ),
+          const SizedBox(height: 10),
           TextField(
               controller: _devName,
               decoration: const InputDecoration(
@@ -318,6 +400,35 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               autocorrect: false,
               decoration: const InputDecoration(
                   labelText: 'IMEI', border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          TextField(
+              controller: _apn,
+              autocorrect: false,
+              decoration: const InputDecoration(
+                  labelText: 'APN del operador de la SIM',
+                  hintText: 'p. ej. movistar.es, orangeworld, internet',
+                  border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                  controller: _devPass,
+                  decoration: const InputDecoration(
+                      labelText: 'Clave equipo',
+                      hintText: '123456',
+                      border: OutlineInputBorder())),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                  controller: _adminPhone,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                      labelText: 'Nº admin (opcional)',
+                      hintText: '0034…',
+                      border: OutlineInputBorder())),
+            ),
+          ]),
           const SizedBox(height: 8),
           if (_devMsg != null)
             Padding(
@@ -336,6 +447,29 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 : const Icon(Icons.add_location_alt_outlined),
             label: const Text('Añadir baliza'),
           ),
+          if (_cmds.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Card(
+              color: const Color(0x112BA84A),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                        'Comandos SMS · ${modelById(_modelId).label}  (puerto ${modelById(_modelId).port})',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 6),
+                    const Text(
+                        'Envíalos uno a uno, en orden, desde el móvil autorizado al número de la SIM de la baliza. El equipo debería responder (apn ok, adminip ok, gprs ok…). La clave por defecto es 123456.',
+                        style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    const SizedBox(height: 10),
+                    ..._cmds.map(_cmdRow),
+                  ],
+                ),
+              ),
+            ),
+          ],
 
           const Divider(height: 32),
 
