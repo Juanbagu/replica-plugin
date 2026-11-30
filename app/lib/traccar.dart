@@ -66,6 +66,17 @@ class Traccar {
     return list.map((e) => Device.fromJson(e as Map<String, dynamic>)).toList();
   }
 
+  /// Da de alta una baliza nueva en Traccar (nombre visible + IMEI/uniqueId).
+  /// El IMEI debe ser único en el servidor; si ya existe, Traccar devuelve error.
+  Future<Device> createDevice(String name, String uniqueId) async {
+    final r = await _post(_u('/api/devices'),
+        headers: _json,
+        body: jsonEncode({'name': name, 'uniqueId': uniqueId}));
+    final obj = Map<String, dynamic>.from(
+        _decode(r, 'Error al crear la baliza') as Map);
+    return Device.fromJson(obj);
+  }
+
   /// Recorrido de un dispositivo entre dos fechas ISO8601 (UTC).
   Future<List<Pos>> routeFor(int id, String fromIso, String toIso) async {
     final r = await _get(

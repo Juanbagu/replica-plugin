@@ -24,6 +24,13 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   String? _msg;
   bool _ok = false;
 
+  // Alta de balizas
+  final _devName = TextEditingController();
+  final _imei = TextEditingController();
+  bool _addingDev = false;
+  String? _devMsg;
+  bool _devOk = false;
+
   bool _loading = true;
   String? _loadErr;
   List<Map<String, dynamic>> _supaDevices = []; // id(uuid), traccar_id, name, unique_id
@@ -44,7 +51,59 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     _email.dispose();
     _pass.dispose();
     _name.dispose();
+    _devName.dispose();
+    _imei.dispose();
     super.dispose();
+  }
+
+  /// Crea una baliza nueva en Traccar y la sincroniza en Supabase para asignarla.
+  Future<void> _addDevice() async {
+    final imei = _imei.text.trim();
+    final name = _devName.text.trim();
+    if (imei.isEmpty) {
+      setState(() {
+        _devOk = false;
+        _devMsg = 'Pon el IMEI de la baliza.';
+      });
+      return;
+    }
+    setState(() {
+      _addingDev = true;
+      _devMsg = null;
+    });
+    try {
+      await widget.api.createDevice(name.isEmpty ? imei : name, imei);
+      // Relee las balizas de Traccar y las sincroniza en Supabase.
+      final devs = await widget.api.devices();
+      if (devs.isNotEmpty) {
+        await _db.from('devices').upsert(
+            devs
+                .map((d) => {
+                      'traccar_id': d.id,
+                      'unique_id': d.uniqueId,
+                      'name': d.name,
+                    })
+                .toList(),
+            onConflict: 'traccar_id');
+      }
+      if (!mounted) return;
+      setState(() {
+        _devOk = true;
+        _devMsg = 'Baliza añadida: ${name.isEmpty ? imei : name}.';
+        _devName.clear();
+        _imei.clear();
+      });
+      await _loadAll();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _devOk = false;
+          _devMsg = 'No se pudo añadir: $e';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _addingDev = false);
+    }
   }
 
   Future<void> _loadAll() async {
@@ -239,6 +298,47 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // ----- Añadir baliza -----
+          const Text('Añadir baliza',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          const SizedBox(height: 4),
+          const Text(
+              'Da de alta un equipo nuevo con su IMEI. Después podrás asignarlo a un usuario.',
+              style: TextStyle(color: Colors.grey, fontSize: 13)),
+          const SizedBox(height: 12),
+          TextField(
+              controller: _devName,
+              decoration: const InputDecoration(
+                  labelText: 'Nombre de la baliza (opcional)',
+                  border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          TextField(
+              controller: _imei,
+              keyboardType: TextInputType.number,
+              autocorrect: false,
+              decoration: const InputDecoration(
+                  labelText: 'IMEI', border: OutlineInputBorder())),
+          const SizedBox(height: 8),
+          if (_devMsg != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(_devMsg!,
+                  style: TextStyle(
+                      color: _devOk ? const Color(0xFF157A43) : Colors.red)),
+            ),
+          FilledButton.icon(
+            onPressed: _addingDev ? null : _addDevice,
+            icon: _addingDev
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.add_location_alt_outlined),
+            label: const Text('Añadir baliza'),
+          ),
+
+          const Divider(height: 32),
+
           // ----- Crear usuario -----
           const Text('Dar de alta un usuario',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
