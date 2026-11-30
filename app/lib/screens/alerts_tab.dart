@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../traccar.dart';
 import '../models.dart';
+import '../notifier.dart';
 
 /// Alertas por baliza: eliges la baliza y activas los avisos que quieres de ella.
 /// Cada cambio se aplica en el servidor (notificación vinculada al equipo).
@@ -84,6 +85,25 @@ class _AlertsTabState extends State<AlertsTab> {
                   ),
                 ),
                 const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final ok = await Notifier.test();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(ok
+                            ? 'Notificación de prueba enviada.'
+                            : 'Activa el permiso de notificaciones en los ajustes del móvil.')));
+                  },
+                  icon: const Icon(Icons.notifications_active_outlined),
+                  label: const Text('Probar notificación'),
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 6),
+                  child: Text(
+                      'Los avisos de arranque y parada saltan mientras la app está abierta o recién minimizada. Con la app cerrada del todo harán falta servidor propio + Firebase.',
+                      style: TextStyle(fontSize: 12, color: Colors.grey)),
+                ),
+                const SizedBox(height: 4),
                 DropdownButtonFormField<int>(
                   value: _devId,
                   decoration: const InputDecoration(

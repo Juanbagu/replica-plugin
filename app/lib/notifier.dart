@@ -54,6 +54,17 @@ class Notifier {
     _ready = true;
   }
 
+  /// Lanza una notificación de prueba para comprobar permiso y canal.
+  /// Devuelve true si el permiso está concedido.
+  static Future<bool> test() async {
+    if (!_ready) await init();
+    final granted = await Permission.notification.isGranted;
+    if (!granted) await Permission.notification.request();
+    await _show('🔔 Prueba de GeoFleet',
+        'Si ves esto, las notificaciones funcionan correctamente.');
+    return await Permission.notification.isGranted;
+  }
+
   static Future<void> _show(String title, String body) async {
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
