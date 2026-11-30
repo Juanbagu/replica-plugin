@@ -3,6 +3,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../traccar.dart';
 import '../models.dart';
 import '../notifier.dart';
+import '../background.dart';
 
 /// Alertas por baliza: eliges la baliza y activas los avisos que quieres de ella.
 /// Cada cambio se aplica en el servidor (notificación vinculada al equipo).
@@ -110,15 +111,21 @@ class _AlertsTabState extends State<AlertsTab> {
                             style: TextStyle(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         const Text(
-                            'Para que los avisos salten con la app minimizada o cerrada, el servicio en segundo plano debe estar ACTIVO (verás una notificación fija "GeoFleet · Vigilando tus balizas") y hay que quitar la optimización de batería a GeoFleet. En Samsung, si no, el sistema lo detiene y dejarás de recibir avisos.',
+                            'Pulsa este botón para activar el aviso en segundo plano. Verás una notificación fija "GeoFleet · Vigilando tus balizas": mientras esté ahí, los avisos saltan aunque la app esté minimizada o cerrada. Hay que permitir quitar la optimización de batería; en Samsung, si no, el sistema lo detiene.',
                             style: TextStyle(fontSize: 12)),
                         const SizedBox(height: 8),
-                        OutlinedButton.icon(
+                        FilledButton.icon(
                           onPressed: () async {
                             await Permission.ignoreBatteryOptimizations.request();
+                            final ok = await startBackground();
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                content: Text(ok
+                                    ? 'Servicio en segundo plano activado.'
+                                    : 'No se pudo activar el servicio en segundo plano.')));
                           },
-                          icon: const Icon(Icons.battery_saver_outlined),
-                          label: const Text('Quitar optimización de batería'),
+                          icon: const Icon(Icons.play_circle_outline),
+                          label: const Text('Activar avisos en segundo plano'),
                         ),
                       ],
                     ),

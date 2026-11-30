@@ -8,8 +8,13 @@ import 'background.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
-  await Notifier.init();
-  await initBackgroundService();
+  // Nada de esto debe impedir que la app abra: si falla, se ignora.
+  try {
+    await Notifier.init();
+  } catch (_) {}
+  try {
+    await initBackgroundService();
+  } catch (_) {}
   runApp(const GeoFleetApp());
 }
 

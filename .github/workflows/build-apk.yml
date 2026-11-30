@@ -64,6 +64,10 @@ jobs:
           if ! grep -q 'desugar_jdk_libs' "$GRADLE"; then
             printf '\ndependencies {\n    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.0.4"\n}\n' >> "$GRADLE"
           fi
+          # targetSdk 33: evita que el servicio en primer plano falle por el tipo
+          # obligatorio en Android 14 (suficiente para el piloto en sideload).
+          sed -i 's#targetSdk = flutter.targetSdkVersion#targetSdk = 33#' "$GRADLE"
+          sed -i 's#targetSdkVersion flutter.targetSdkVersion#targetSdkVersion 33#' "$GRADLE"
           echo "----- AndroidManifest.xml -----"; cat "$MAN"
           echo "----- app/build.gradle -----"; cat "$GRADLE"
 

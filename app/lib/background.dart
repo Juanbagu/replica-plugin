@@ -32,7 +32,7 @@ Future<void> initBackgroundService() async {
   await service.configure(
     androidConfiguration: AndroidConfiguration(
       onStart: onStart,
-      autoStart: true,
+      autoStart: false, // se activa a mano desde Alertas, no al abrir
       isForegroundMode: true,
       notificationChannelId: _fgChannel,
       initialNotificationTitle: 'GeoFleet',
@@ -41,6 +41,17 @@ Future<void> initBackgroundService() async {
     ),
     iosConfiguration: IosConfiguration(autoStart: false, onForeground: onStart),
   );
+}
+
+/// Arranca el servicio en segundo plano (desde el botón de Alertas).
+Future<bool> startBackground() async {
+  try {
+    final s = FlutterBackgroundService();
+    if (!(await s.isRunning())) await s.startService();
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 @pragma('vm:entry-point')
