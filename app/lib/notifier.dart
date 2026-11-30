@@ -2,6 +2,60 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'models.dart';
 
+/// Un aviso a mostrar (título + cuerpo).
+class AlertMsg {
+  final String title;
+  final String body;
+  const AlertMsg(this.title, this.body);
+}
+
+/// Lógica pura de detección de transiciones (marcha/parada/cobertura), compartida
+/// entre el primer plano y el servicio en segundo plano. Muta los mapas de estado
+/// [moving] y [online] y devuelve los avisos a lanzar. No muestra nada por sí sola.
+List<AlertMsg> computeAlerts(List<Device> devices, Map<int, Pos> pos,
+    Map<int, bool> moving, Map<int, bool> online) {
+  final out = <AlertMsg>[];
+  for (final d in devices) {
+    final enabled = ((d.attributes['alertas'] as String?) ?? '')
+        .split(',')
+        .where((s) => s.isNotEmpty)
+        .toSet();
+    if (enabled.isEmpty) continue;
+    final name = d.name.isEmpty ? d.uniqueId : d.name;
+
+    final isOn = d.status == 'online';
+    final prevOn = online[d.id];
+    if (prevOn != null && prevOn != isOn) {
+      if (!isOn && enabled.contains('deviceOffline')) {
+        out.add(AlertMsg('📴 $name', 'Sin cobertura: ha dejado de reportar.'));
+      } else if (isOn && enabled.contains('deviceOnline')) {
+        out.add(AlertMsg('📶 $name', 'De nuevo en línea.'));
+      }
+    }
+    online[d.id] = isOn;
+
+    final p = pos[d.id];
+    if (p != null && p.hasFix) {
+      final prev = moving[d.id];
+      var mv = prev ?? false;
+      if (p.kmh >= 6) {
+        mv = true;
+      } else if (p.kmh <= 2 && !p.motion) {
+        mv = false;
+      }
+      if (prev != null && prev != mv) {
+        if (mv && enabled.contains('deviceStarted')) {
+          out.add(AlertMsg('🚗 $name', 'Se ha puesto en marcha (${p.kmh.round()} km/h).'));
+        } else if (!mv && enabled.contains('deviceStopped')) {
+          out.add(AlertMsg('🅿️ $name', 'Se ha detenido.'));
+        }
+      }
+      moving[d.id] = mv;
+    }
+  }
+  return out;
+}
+
 /// Avisos en el propio móvil (notificaciones locales del sistema).
 ///
 /// En el servidor demo de Traccar no se puede enviar push desde el servidor,
@@ -81,52 +135,12 @@ class Notifier {
     await _plugin.show(id, title, body, details);
   }
 
-  /// Procesa un refresco de datos y notifica las transiciones relevantes.
-  /// No hace nada hasta tener un estado previo con el que comparar (así no
-  /// dispara un aviso en el primer sondeo nada más abrir la app).
+  /// Procesa un refresco de datos (en primer plano) y lanza los avisos.
+  /// No dispara nada en el primer sondeo (no hay estado previo con el que comparar).
   static Future<void> process(List<Device> devices, Map<int, Pos> pos) async {
     if (!_ready) return;
-    for (final d in devices) {
-      final enabled = ((d.attributes['alertas'] as String?) ?? '')
-          .split(',')
-          .where((s) => s.isNotEmpty)
-          .toSet();
-      if (enabled.isEmpty) continue;
-      final name = d.name.isEmpty ? d.uniqueId : d.name;
-
-      // Cobertura (online/offline) según el estado del equipo en Traccar.
-      final online = d.status == 'online';
-      final prevOnline = _online[d.id];
-      if (prevOnline != null && prevOnline != online) {
-        if (!online && enabled.contains('deviceOffline')) {
-          await _show('📴 $name', 'Sin cobertura: ha dejado de reportar.');
-        } else if (online && enabled.contains('deviceOnline')) {
-          await _show('📶 $name', 'De nuevo en línea.');
-        }
-      }
-      _online[d.id] = online;
-
-      // Movimiento / parada, con histéresis para no parpadear por el jitter:
-      // pasa a "en marcha" a partir de 6 km/h; a "parada" por debajo de 2 km/h
-      // y sin bandera de movimiento. Entre medias se mantiene el estado previo.
-      final p = pos[d.id];
-      if (p != null && p.hasFix) {
-        final prev = _moving[d.id];
-        var moving = prev ?? false;
-        if (p.kmh >= 6) {
-          moving = true;
-        } else if (p.kmh <= 2 && !p.motion) {
-          moving = false;
-        }
-        if (prev != null && prev != moving) {
-          if (moving && enabled.contains('deviceStarted')) {
-            await _show('🚗 $name', 'Se ha puesto en marcha (${p.kmh.round()} km/h).');
-          } else if (!moving && enabled.contains('deviceStopped')) {
-            await _show('🅿️ $name', 'Se ha detenido.');
-          }
-        }
-        _moving[d.id] = moving;
-      }
+    for (final m in computeAlerts(devices, pos, _moving, _online)) {
+      await _show(m.title, m.body);
     }
   }
 }

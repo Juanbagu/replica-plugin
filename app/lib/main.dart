@@ -3,11 +3,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'supabase_config.dart';
 import 'boot.dart';
 import 'notifier.dart';
+import 'background.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
   await Notifier.init();
+  await initBackgroundService();
   runApp(const GeoFleetApp());
 }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../traccar.dart';
 import '../models.dart';
 import '../notifier.dart';
@@ -97,11 +98,31 @@ class _AlertsTabState extends State<AlertsTab> {
                   icon: const Icon(Icons.notifications_active_outlined),
                   label: const Text('Probar notificación'),
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6),
-                  child: Text(
-                      'Los avisos de arranque y parada saltan mientras la app está abierta o recién minimizada. Con la app cerrada del todo harán falta servidor propio + Firebase.',
-                      style: TextStyle(fontSize: 12, color: Colors.grey)),
+                Card(
+                  color: const Color(0x14FF9800),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                            '⚠️ Avisos en segundo plano',
+                            style: TextStyle(fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 4),
+                        const Text(
+                            'Para que los avisos salten con la app minimizada o cerrada, el servicio en segundo plano debe estar ACTIVO (verás una notificación fija "GeoFleet · Vigilando tus balizas") y hay que quitar la optimización de batería a GeoFleet. En Samsung, si no, el sistema lo detiene y dejarás de recibir avisos.',
+                            style: TextStyle(fontSize: 12)),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            await Permission.ignoreBatteryOptimizations.request();
+                          },
+                          icon: const Icon(Icons.battery_saver_outlined),
+                          label: const Text('Quitar optimización de batería'),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 4),
                 DropdownButtonFormField<int>(
