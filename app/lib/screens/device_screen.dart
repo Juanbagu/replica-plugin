@@ -13,7 +13,9 @@ import 'geofence_screen.dart';
 class DeviceScreen extends StatefulWidget {
   final Traccar api;
   final Device device;
-  const DeviceScreen({super.key, required this.api, required this.device});
+  final Pos? initialPos; // última posición ya conocida (para no partir de "—")
+  const DeviceScreen(
+      {super.key, required this.api, required this.device, this.initialPos});
   @override
   State<DeviceScreen> createState() => _DeviceScreenState();
 }
@@ -38,6 +40,7 @@ class _DeviceScreenState extends State<DeviceScreen> {
   void initState() {
     super.initState();
     _name = widget.device.name;
+    _p = widget.initialPos; // arranca con la última posición conocida
     _load();
     _timer = Timer.periodic(const Duration(seconds: 15), (_) => _load());
   }
@@ -90,7 +93,9 @@ class _DeviceScreenState extends State<DeviceScreen> {
   Future<void> _load() async {
     try {
       final m = await widget.api.positionsFor([widget.device.id]);
-      if (mounted) setState(() => _p = m[widget.device.id]);
+      final np = m[widget.device.id];
+      // No borra la última posición conocida si un sondeo viene sin datos.
+      if (np != null && mounted) setState(() => _p = np);
     } catch (e) {
       if (mounted) setState(() => _err = '$e');
     }

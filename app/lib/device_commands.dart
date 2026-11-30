@@ -32,6 +32,24 @@ const List<DeviceModel> kModels = [
 DeviceModel modelById(String id) =>
     kModels.firstWhere((m) => m.id == id, orElse: () => kModels.first);
 
+/// Operadoras de España y su APN de datos. El campo APN queda editable por si
+/// algún firmware o tarifa usa otro valor. "Otra" deja escribirlo a mano.
+const Map<String, String> kOperadores = {
+  'Movistar': 'movistar.es',
+  'Vodafone': 'airtelwap.es',
+  'Orange': 'orangeworld',
+  'Yoigo': 'internet',
+  'MásMóvil': 'internet',
+  'Digi': 'internet.digimobil.es',
+  'O2': 'telefonica.es',
+  'Simyo': 'orangeworld',
+  'Lowi': 'airtelwap.es',
+  'Pepephone': 'internet',
+  'Lebara': 'gprsmov.lebaramobile.es',
+  'Finetwork': 'fi.omv.es',
+  'Otra (escribir)': '',
+};
+
 /// Devuelve los comandos SMS exactos para el modelo elegido.
 /// [host] es el dominio (p.ej. demo.traccar.org) e [ip] su IP resuelta, que
 /// la familia Coban/H02 suele exigir en el comando adminip.

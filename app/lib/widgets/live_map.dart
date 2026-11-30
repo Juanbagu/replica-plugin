@@ -35,6 +35,10 @@ class _LiveMapViewState extends State<LiveMapView> {
   BitmapDescriptor? _car;
   int? _building;
 
+  // Globito al tocar el coche: baliza seleccionada y su posición en pantalla.
+  int? _selected;
+  Offset? _popup;
+
   @override
   void initState() {
     super.initState();
@@ -83,6 +87,21 @@ class _LiveMapViewState extends State<LiveMapView> {
     _zoom = c.zoom;
     final size = _sizeForZoom(_zoom);
     if (!_carCache.containsKey(size) || _car != _carCache[size]) _ensureCar();
+    if (_selected != null) setState(() => _selected = null); // oculta el globito al mover
+  }
+
+  /// Muestra el globito con los datos de la baliza (incluida la batería) al tocarla.
+  Future<void> _showPopup(int id) async {
+    final p = widget.pos[id];
+    if (p == null || _controller == null) return;
+    try {
+      final sc = await _controller!.getScreenCoordinate(LatLng(p.lat, p.lon));
+      if (!mounted) return;
+      setState(() {
+        _selected = id;
+        _popup = Offset(sc.x / _dpr, sc.y / _dpr);
+      });
+    } catch (_) {}
   }
 
   void _appendTrails() {
@@ -188,11 +207,7 @@ class _LiveMapViewState extends State<LiveMapView> {
         rotation: rot,
         flat: _car != null,
         anchor: const Offset(0.5, 0.5),
-        infoWindow: InfoWindow(
-          title: d.name.isEmpty ? d.uniqueId : d.name,
-          snippet:
-              '${p.kmh.round()} km/h · ${d.status == 'online' ? 'en línea' : 'sin conexión'}',
-        ),
+        onTap: () => _showPopup(d.id),
       ));
     }
     return set;
@@ -227,8 +242,59 @@ class _LiveMapViewState extends State<LiveMapView> {
     }
   }
 
+  /// Tarjeta (globito) con nombre, velocidad y batería; batería en rojo si <20%.
+  Widget? _popupCard() {
+    if (_selected == null || _popup == null) return null;
+    final match = widget.devices.where((e) => e.id == _selected).toList();
+    if (match.isEmpty) return null;
+    final dev = match.first;
+    final p = widget.pos[_selected];
+    final pct = p?.batteryPct;
+    final low = pct != null && pct < 20;
+    const w = 190.0;
+    final maxLeft = MediaQuery.of(context).size.width - w - 4;
+    return Positioned(
+      left: (_popup!.dx - w / 2).clamp(4.0, maxLeft < 4 ? 4.0 : maxLeft),
+      top: (_popup!.dy - 104).clamp(4.0, double.infinity),
+      child: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          width: w,
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(dev.name.isEmpty ? dev.uniqueId : dev.name,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 2),
+              Text(
+                  '${p?.kmh.round() ?? 0} km/h · ${dev.status == 'online' ? 'en línea' : 'sin conexión'}',
+                  style: const TextStyle(fontSize: 12)),
+              const SizedBox(height: 2),
+              Row(children: [
+                Icon(low ? Icons.battery_alert : Icons.battery_full,
+                    size: 16, color: low ? Colors.red : Colors.green),
+                const SizedBox(width: 4),
+                Text(
+                  pct != null ? 'Batería: $pct%' : 'Batería: —',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: low ? FontWeight.bold : FontWeight.normal,
+                      color: low ? Colors.red : null),
+                ),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final popup = _popupCard();
     return Stack(
       children: [
         GoogleMap(
@@ -243,7 +309,11 @@ class _LiveMapViewState extends State<LiveMapView> {
           zoomControlsEnabled: true,
           onMapCreated: (c) => _controller = c,
           onCameraMove: _onCamera,
+          onTap: (_) {
+            if (_selected != null) setState(() => _selected = null);
+          },
         ),
+        if (popup != null) popup,
         if (widget.err != null)
           Positioned(
             top: 0,

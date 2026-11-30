@@ -70,6 +70,12 @@ class Pos {
   int? get sats => attr['sat'] is int ? attr['sat'] as int : null;
   bool get motion => attr['motion'] == true;
 
+  /// Batería en porcentaje (0-100) si el equipo la reporta; si no, null.
+  int? get batteryPct {
+    final b = attr['batteryLevel'];
+    return b is num ? b.round() : null;
+  }
+
   /// Instante real de la posición en UTC. Algunos equipos GT06 mandan la hora
   /// con un desfase fijo (en nuestras pruebas, 1 h por detrás). Tomamos el
   /// momento del fix y le sumamos el desfase redondeado a horas respecto a la

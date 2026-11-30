@@ -47,6 +47,15 @@ jobs:
           if ! grep -q 'android:allowBackup' "$MAN"; then
             sed -i 's#<application #<application android:allowBackup="false" android:usesCleartextTraffic="false" #' "$MAN"
           fi
+          # Visibilidad de apps (Android 11+): mensajes (SMS) y agenda de contactos.
+          QINTENTS='<intent><action android:name="android.intent.action.SENDTO"/><data android:scheme="smsto"/></intent><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="sms"/></intent><intent><action android:name="android.intent.action.INSERT"/><data android:mimeType="vnd.android.cursor.dir/contact"/></intent>'
+          if ! grep -q 'android.intent.action.SENDTO' "$MAN"; then
+            if grep -q '<queries>' "$MAN"; then
+              sed -i "s#<queries>#<queries>${QINTENTS}#" "$MAN"
+            else
+              sed -i "s#</manifest>#<queries>${QINTENTS}</queries>\n</manifest>#" "$MAN"
+            fi
+          fi
           # flutter_local_notifications usa java.time -> hace falta "core library desugaring".
           GRADLE="app/android/app/build.gradle"
           if ! grep -q 'coreLibraryDesugaringEnabled' "$GRADLE"; then

@@ -52,8 +52,11 @@ class DevicesTab extends StatelessWidget {
         leading: Icon(Icons.gps_fixed, color: online ? Colors.green : Colors.grey),
         title: Text(d.name.isEmpty ? d.uniqueId : d.name),
         subtitle: Text(_sub(d, p)),
-        onTap: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => DeviceScreen(api: api, device: d))),
+        onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) =>
+                    DeviceScreen(api: api, device: d, initialPos: p))),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -68,7 +71,7 @@ class DevicesTab extends StatelessWidget {
                 Widget? dest;
                 switch (v) {
                   case 'detalle':
-                    dest = DeviceScreen(api: api, device: d);
+                    dest = DeviceScreen(api: api, device: d, initialPos: p);
                     break;
                   case 'historial':
                     dest = HistoryScreen(api: api, device: d);

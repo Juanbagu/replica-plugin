@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:android_intent_plus/android_intent.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../traccar.dart';
 import '../models.dart';
@@ -33,11 +35,14 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   final _apn = TextEditingController();
   final _devPass = TextEditingController(text: '123456');
   final _adminPhone = TextEditingController();
+  final _devPhone = TextEditingController(); // nº de la SIM de la baliza
   String _modelId = 'gt06';
+  String _operador = 'Movistar';
   bool _addingDev = false;
   String? _devMsg;
   bool _devOk = false;
   List<SmsCommand> _cmds = [];
+  String _lastDevName = ''; // para guardar contacto tras el alta
 
   bool _loading = true;
   String? _loadErr;
@@ -51,6 +56,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   @override
   void initState() {
     super.initState();
+    _apn.text = kOperadores[_operador] ?? '';
     _loadAll();
   }
 
@@ -64,7 +70,53 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     _apn.dispose();
     _devPass.dispose();
     _adminPhone.dispose();
+    _devPhone.dispose();
     super.dispose();
+  }
+
+  /// Abre la app de mensajes con el nº de la baliza y el comando ya escritos.
+  Future<void> _sendSms(String command) async {
+    final phone = _devPhone.text.trim();
+    final uri = Uri(
+        scheme: 'sms',
+        path: phone,
+        queryParameters: {'body': command});
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('No se pudo abrir la app de mensajes.')));
+      }
+    }
+  }
+
+  /// Abre la pantalla de nuevo contacto con el nombre y el teléfono ya puestos.
+  Future<void> _saveContact() async {
+    final phone = _devPhone.text.trim();
+    if (phone.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Pon el nº de teléfono de la baliza primero.')));
+      }
+      return;
+    }
+    final intent = AndroidIntent(
+      action: 'android.intent.action.INSERT',
+      type: 'vnd.android.cursor.dir/contact',
+      arguments: {
+        'name': _lastDevName.isEmpty ? 'Baliza' : _lastDevName,
+        'phone': phone,
+      },
+    );
+    try {
+      await intent.launch();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('No se pudo abrir la agenda de contactos.')));
+      }
+    }
   }
 
   /// Crea una baliza nueva en Traccar y la sincroniza en Supabase para asignarla.
@@ -125,9 +177,10 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       if (!mounted) return;
       setState(() {
         _devOk = true;
+        _lastDevName = name.isEmpty ? imei : name;
         _devMsg = _apn.text.trim().isEmpty
-            ? 'Baliza añadida: ${name.isEmpty ? imei : name}. Indica el APN para generar los comandos SMS.'
-            : 'Baliza añadida: ${name.isEmpty ? imei : name}. Envía por SMS estos comandos al número de la baliza, en orden:';
+            ? 'Baliza añadida: $_lastDevName. Indica el APN para generar los comandos SMS.'
+            : 'Baliza añadida: $_lastDevName. Envía estos comandos al número de la baliza, en orden:';
         _cmds = cmds;
         _devName.clear();
         _imei.clear();
@@ -351,6 +404,11 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   duration: Duration(seconds: 1)));
             },
           ),
+          IconButton(
+            tooltip: 'Enviar por SMS',
+            icon: const Icon(Icons.send, size: 20, color: Color(0xFF2BA84A)),
+            onPressed: () => _sendSms(c.sms),
+          ),
         ],
       ),
     );
@@ -402,11 +460,35 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   labelText: 'IMEI', border: OutlineInputBorder())),
           const SizedBox(height: 10),
           TextField(
+              controller: _devPhone,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                  labelText: 'Nº de teléfono de la baliza (SIM)',
+                  hintText: 'al que se mandan los SMS',
+                  border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            value: _operador,
+            decoration: const InputDecoration(
+                labelText: 'Operadora de la SIM', border: OutlineInputBorder()),
+            items: kOperadores.keys
+                .map((o) => DropdownMenuItem(value: o, child: Text(o)))
+                .toList(),
+            onChanged: (v) {
+              setState(() {
+                _operador = v ?? 'Movistar';
+                final apn = kOperadores[_operador] ?? '';
+                if (apn.isNotEmpty) _apn.text = apn; // autocompleta el APN
+              });
+            },
+          ),
+          const SizedBox(height: 10),
+          TextField(
               controller: _apn,
               autocorrect: false,
               decoration: const InputDecoration(
-                  labelText: 'APN del operador de la SIM',
-                  hintText: 'p. ej. movistar.es, orangeworld, internet',
+                  labelText: 'APN (editable)',
+                  hintText: 'se rellena según la operadora',
                   border: OutlineInputBorder())),
           const SizedBox(height: 10),
           Row(children: [
@@ -465,6 +547,12 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                         style: TextStyle(fontSize: 12, color: Colors.grey)),
                     const SizedBox(height: 10),
                     ..._cmds.map(_cmdRow),
+                    const SizedBox(height: 4),
+                    OutlinedButton.icon(
+                      onPressed: _saveContact,
+                      icon: const Icon(Icons.person_add_alt_1),
+                      label: const Text('Guardar en contactos'),
+                    ),
                   ],
                 ),
               ),
